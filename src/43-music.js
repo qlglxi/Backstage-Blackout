@@ -26,13 +26,14 @@
     ['落日天台','Last Light',138,'#ffe785','换人冷却 −1.5 秒','壱雫空',[45,43,41,40],[15,19,0,24,19,15,22,17],r=>{r.swapCd=Math.max(0,r.swapCd-1.5);}],
     ['终幕灯火','Curtain Call',186,'#afa6ff','普攻立刻就绪，下一击至少 ×1.4','神さま、バカ',[39,40,42,35],[24,12,19,0,15,22,19,12],r=>{r.weaponCd=0;r.nextHitMul=Math.max(1.4,r.nextHitMul);}]
   ].map(([name,title,bpm,color,effect,song,roots,melody,reward],id)=>({name,title,bpm,color,effect,song,roots,melody,reward,id,boss:id%2===1}));
+  for(const card of scenes)card.chart=G.Charts.forTrack(card);
   function settings(opts){
     const integer=(key,min,max,fallback)=>Number.isInteger(opts?.[key])?G.clamp(opts[key],min,max):fallback;
     return {first:integer('first',0,3,0),volume:integer('volume',0,100,72),offset:integer('offset',-200,200,0)};
   }
   function track(id){
     const scene=scenes[id], entry=local.get(id);
-    return entry ? {...scene,title:entry.title,bpm:entry.bpm,audio:entry.audio,start:entry.start} : scene;
+    return entry ? {...scene,title:entry.title,bpm:entry.bpm,audio:entry.audio,start:entry.start,chart:G.Charts.forTrack({...entry,id})} : scene;
   }
   function index(wave,first){
     const wave0=Math.max(0,wave-1);
@@ -40,7 +41,7 @@
   }
   function create(opts){
     const config=settings(opts);
-    return {config,card:track(index(1,config.first)),time:0,change:null,chain:0,last:-1,
+    return {config,card:track(index(1,config.first)),time:0,change:null,chain:0,last:-1,hold:null,holds:0,rapid:0,
       combo:0,best:0,grade:ranks[0],verdict:'',feedback:0,total:0,rewards:0};
   }
 
@@ -62,7 +63,7 @@
         }
         if(data.id===scenes.length-1)worker.terminate();
       };
-      for(const {id,bpm,roots,melody,boss} of scenes)worker.postMessage({id,bpm,roots,melody,boss});
+      for(const {id,bpm,roots,melody,boss,chart} of scenes)worker.postMessage({id,bpm,roots,melody,boss,chart});
     }catch(e){console.warn("后台合成不可用，将在播放时生成音乐。");}
     finally{URL.revokeObjectURL(url);}
   }
@@ -75,7 +76,7 @@
     return buffer;
   }
   function synthesize(card){
-    const beat=60/card.bpm, rate=24000, size=Math.round(beat*64*rate);
+    const beat=60/card.bpm, rate=24000, size=Math.round(beat*card.chart.beats*rate);
     const data=new Float32Array(size);
     const tau=2*Math.PI, {sin,exp}=Math;
     let seed=817+card.id;
@@ -94,12 +95,15 @@
         data[(start+i)%size]+=volume*v*Math.min(1,i/32,(len-i)/90);
       }
     }
-    for(let bar=0;bar<16;bar++){
+    for(let bar=0;bar<card.chart.beats/4;bar++){
       const bridge=bar>=8&&bar<12;
       const root=card.roots[bridge?(bar+2)%4:bar%4],start=bar*4;
       const boss=card.boss;
       for(let i=0;i<8;i++){
         const at=start+i/2;
+        const cue=card.chart.slots[bar*8+i];
+        if(cue?.type==='hold')voice(at,cue.len,root+12,0.14,'pad');
+        if(cue?.type==='run')voice(at,0.16,root+12+cue.part*3,0.17,'lead');
         if(i%2===0||boss&&i===5)voice(at,0.46,0,i%8===0?0.69:0.5,'kick');
         if(i%4===2||bar%8===7&&i===7)voice(at,0.37,0,0.34,'snare');
         voice(at,0.16,0,i%2?0.11:0.057,'hat');
@@ -119,7 +123,7 @@
     const source=ctx.createBufferSource(), gain=ctx.createGain();
     source.buffer=card.audio||compose(ctx,card);
     const from=card.start||0,bar=240/card.bpm;
-    const length=card.audio?Math.floor((source.buffer.duration-from)/bar)*bar:source.buffer.duration;
+    const length=card.audio?card.chart.beats*bar/4:source.buffer.duration;
     source.loop=true;source.loopStart=from;source.loopEnd=from+length;
     source.connect(gain);gain.connect(S.master);
     const at=ctx.currentTime;
@@ -136,46 +140,84 @@
     player.source.stop(t+0.03);
   }
   function stop(){fade(playing);playing=null;}
-  // last 记录已经结算的最后一拍，漏拍和按错都只降一次。场景奖励仍要求连续命中。
-  function missThrough(s,beat){
-    if(beat<=s.last)return;
-    const missed=beat-s.last;
-    s.last=beat;
+  // last 是结算过的最后一个半拍格。空格位、长条的中段和尾端都不接受第二次输入。
+  function noteAt(card,tick){
+    if(tick<0)return null;
+    const slots=card.chart.slots;
+    return slots[tick%slots.length];
+  }
+  function miss(s,count=1){
     s.chain=0;
     if(!s.combo)return;
     const old=s.grade.letter;
-    s.grade=ranks[Math.max(0,ranks.indexOf(s.grade)-missed)];
+    s.grade=ranks[Math.max(0,ranks.indexOf(s.grade)-count)];
     s.combo=s.grade.min;
     s.verdict=old+' → '+s.grade.letter;
     s.feedback=0.3;
   }
+  function missThrough(s,tick){
+    if(tick<=s.last)return;
+    let missed=0;
+    if(s.combo){
+      for(let t=s.last+1;t<=tick&&missed<5;t++)if(noteAt(s.card,t))missed++;
+    }
+    s.last=tick;
+    if(missed)miss(s,missed);
+  }
+  function finishHold(r,s,dt){
+    const h=s.hold;
+    if(!h)return;
+    const left=(h.end-position(s))*60000/s.card.bpm;
+    const down=G.Input.keys.space;
+    if(down)h.grace=0;
+    if(!down&&h.grace>0){
+      h.grace-=dt;
+      if(left<=0)s.hold=null; // 暂停中松手且已到尾端，中性取消。
+      return;
+    }
+    if(down&&left>1e-6)return;
+    s.hold=null;
+    if(left<=GOOD_MS+1e-7){
+      s.holds++;
+      award(r,s,'长按完成');
+    }else{
+      miss(s);s.feedback=.32;s.verdict='提前松开';
+    }
+  }
   function frame(r,dt,halted){
     const s=r?.musicScene;
-    if(!s||halted||r.ended){stop();return;}
+    if(!s||halted||r.ended){
+      if(s?.hold)s.hold.grace=.25;
+      stop();return;
+    }
     const enabled=S.enabled&&S.ctx?.state==='running';
     if(!enabled)stop();
     // 使用音频时钟，命中顿帧不会拖慢音乐。静音下保持同样的视觉节奏。
     s.time=playing?Math.max(0,S.ctx.currentTime-playing.origin):s.time+dt;
     s.feedback=Math.max(0,s.feedback-dt);
+    finishHold(r,s,dt);
     const next=index(r.wave,s.config.first);
-    // 首次进入时，若本地音频比开局更晚解码完成，也在小节边界接入。
     if(next!==s.card.id||local.get(next)?.audio!==s.card.audio){
       const bar=240/s.card.bpm;
-      if(s.change===null)s.change=Math.ceil((s.time-0.00001)/bar)*bar;
+      if(s.change===null){
+        s.change=Math.ceil((s.time-0.00001)/bar)*bar;
+        s.nextCard=track(next);
+      }
       if(s.time>=s.change){
         stop();
-        const beats=Math.round(s.change*s.card.bpm/60);
-        // 换曲首拍允许提前输入，跨曲不断连，也不能重复记同一个拍点。
-        missThrough(s,beats-1);
-        s.last-=beats;
+        const ticks=Math.round(s.change*s.card.bpm/30);
+        // 不把上一首首拍之后的谱面带入新曲，也不重复结算已提前命中的首拍。
+        missThrough(s,ticks-1);
+        s.last=Math.min(0,s.last-ticks);
+        s.hold=null;
         s.card=track(next);
-        s.time-=s.change;
+        s.time=Math.max(0,s.time-s.change);
         s.change=null;
       }
     }else s.change=null;
+    if(s.change===null)s.nextCard=null;
     if(!playing&&enabled)playing=start(s.card,s.time,s.config.volume);
-    // 精确踩在判定边界仍然有效。同一帧跨过多拍时一次结清。
-    const expired=Math.ceil(position(s)-GOOD_MS*s.card.bpm/60000-1e-9)-1;
+    const expired=Math.ceil(2*(position(s)-GOOD_MS*s.card.bpm/60000)-1e-9)-1;
     missThrough(s,expired);
   }
   function position(s){
@@ -183,17 +225,37 @@
   }
   function tap(r){
     const s=r?.musicScene;
-    if(!s||r.ended||r.kasumiHold||G.game.paused||!['wave','rest','intro'].includes(r.phase))return;
-    const pos=position(s), beat=Math.round(pos), delta=(pos-beat)*60000/s.card.bpm;
-    if(beat<=s.last||beat<0)return;
-    missThrough(s,beat-1);
+    if(!s||s.hold||r.ended||r.kasumiHold||G.game.paused||!['wave','rest','intro'].includes(r.phase))return;
+    const at=position(s)*2,nearest=Math.round(at);
+    let tick=nearest;
+    if(!noteAt(s.card,tick))tick=at<nearest?nearest-1:nearest+1;
+    // 高速三连的判定区可能相接，前一颗已命中时允许提前接下一颗。
+    if(tick===s.last&&noteAt(s.card,tick+1)?.type==='run'&&
+        Math.abs(at-tick-1)*30000/s.card.bpm<=GOOD_MS)tick++;
+    const cut=s.change===null?Infinity:Math.round(s.change*s.card.bpm/30);
+    if(tick>cut)return;
+    const note=tick===cut?noteAt(s.nextCard,0):noteAt(s.card,tick);
+    if(!note||tick<=s.last||Math.abs(tick-at)>1)return;
+    const delta=(at-tick)*30000/s.card.bpm;
+    missThrough(s,tick-1);
+    s.last=tick;
     s.feedback=0.28;
     if(Math.abs(delta)>GOOD_MS+1e-7){
-      missThrough(s,beat);
+      miss(s);
       s.verdict=delta<0?'EARLY':'LATE';
       return;
     }
-    s.last=beat;
+    if(note.type==='hold'){
+      s.hold={tick,end:tick/2+note.len,grace:0};
+      s.verdict='长按中';
+      S.blip({type:'sine',f0:494,dur:.08,gain:.055});
+      return s.verdict;
+    }
+    if(note.type==='run')s.rapid++;
+    return award(r,s,Math.abs(delta)<=PERFECT_MS+1e-7?'PERFECT':'GOOD');
+  }
+  function award(r,s,verdict){
+    s.feedback=.28;
     s.combo++;
     const grade=rank(s.combo);
     const promoted=grade!==s.grade&&grade.min>=4;
@@ -201,7 +263,7 @@
     s.best=Math.max(s.best,s.combo);
     s.chain=(s.chain+1)%4;
     s.total++;
-    s.verdict=Math.abs(delta)<=PERFECT_MS+1e-7?'PERFECT':'GOOD';
+    s.verdict=verdict;
     if(!s.chain){
       s.rewards++;
       s.card.reward(r);
@@ -214,6 +276,71 @@
     return s.verdict;
   }
 
+  // 判定和绘制都按同一个半拍索引取音符。换曲预告只画到下一首的首音。
+  function drawNotes(c,card,pos,span,stride,state){
+    const edge='#0e0c1b',gold='#ffd36a',aqua='#5ff3dc';
+    const reach=GOOD_MS*card.bpm/60000;
+    const from=Math.max(0,Math.floor((pos-span/stride-2)*2));
+    const cut=state?.change==null?Infinity:Math.round(state.change*card.bpm/30);
+    const to=Math.min(cut,Math.ceil((pos+span/stride)*2));
+    function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
+    function disc(x,r,fill){
+      c.beginPath();c.arc(x,0,r,0,tau);c.fillStyle=fill;c.fill();
+      c.lineWidth=3;c.strokeStyle=edge;c.stroke();
+    }
+    c.save();c.beginPath();c.rect(-span,-31,span*2,62);c.clip();
+    for(let t=from;t<=to;t++){
+      const n=t===cut?noteAt(state.nextCard,0):noteAt(card,t);
+      if(!n)continue;
+      const d=t/2-pos,x=d*stride;
+      // 试听时模拟按住长音，让剩余时长和战斗中一样可见。
+      const active=state ? state.hold?.tick===t : n.type==='hold'&&d<=0&&d>-n.len;
+      const faded=!active&&(d < -reach||t<=state?.last);
+      const hot=Math.abs(d)<=reach&&!faded;
+      c.save();
+      c.globalAlpha=faded ? .28 : 1;
+      if(n.type==='hold'){
+        const tail=x+n.len*stride;
+        const head=active?Math.max(x,0):x;
+        if(tail>=head){
+          rect(head,-11,tail-head,22,edge);
+          rect(head,-8,tail-head,16,gold);
+          rect(head,-3,tail-head,6,active?'#fff':'#ad631b');
+          disc(tail,11,gold);
+          rect(tail-2,-6,4,12,edge);
+          disc(head,17,active||hot?'#fff':gold);
+          rect(head-6,-7,4,14,edge);rect(head+2,-7,4,14,edge);
+        }
+      }else if(n.type==='run'){
+        if(n.part<2){
+          for(let u=24;u<stride*n.step/2-14;u+=14)rect(x+u,-3,7,6,aqua);
+        }
+        disc(x,17,hot?'#fff':aqua);
+        c.fillStyle=edge;c.font='900 22px Arial';c.textAlign='center';
+        c.fillText(String(n.part+1),x,8);
+      }else{
+        const side=t%8===0?26:21;
+        c.translate(x,0);c.rotate(Math.PI/4);
+        rect(-side/2-2,-side/2-2,side+4,side+4,edge);
+        rect(-side/2,-side/2,side,side,hot?'#fff':card.color);
+        if(!faded)rect(-4,-4,8,8,hot?'#252038':'#fff');
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+  function cue(s,pos){
+    if(s.hold)return s.hold.grace>0?'继续按住':'按住空格';
+    for(let t=Math.max(s.last+1,Math.floor(pos*2));t<=pos*2+2;t++){
+      const n=noteAt(s.card,t);
+      if(!n)continue;
+      if(s.change!==null&&t>=Math.round(s.change*s.card.bpm/30))break;
+      if(n.type==='hold')return '准备长按';
+      if(n.type==='run')return '连点 '+(n.part+1)+' / 3';
+      break;
+    }
+    return '';
+  }
   function hud(c,r){
     const s=r.musicScene,b=r.phrase;
     c.save();
@@ -262,29 +389,20 @@
     c.beginPath();c.arc(0,0,30+pulse*4,0,tau);
     c.strokeStyle=outline;c.lineWidth=8+pulse*2;c.stroke();
     c.strokeStyle=pulse>0.65?C.white:accent;c.lineWidth=4+pulse*2;c.stroke();
-    const count=Math.ceil(span/stride);
-    for(let j=1-count;j<=count;j++){
-      const x=(j-p)*stride;
-      if(Math.abs(x)>=span)continue;
-      const past=x < -reach,hot=Math.abs(x)<=reach;
-      const side=(Math.floor(pos)+j)%4===0?26:21;
-      c.save();
-      c.globalAlpha=(past?0.35:1)*Math.min(1,(span-Math.abs(x))/32);
-      c.translate(x,0);c.rotate(Math.PI/4);
-      box(-side/2-2,-side/2-2,side+4,side+4,outline);
-      box(-side/2,-side/2,side,side,hot?C.white:accent);
-      if(!past)box(-4,-4,8,8,hot?'#252038':'#fff');
-      c.restore();
-    }
+    drawNotes(c,card,pos,span,stride,s);
 
-    // 判定结果和四拍进度始终在圆心上方。
+    // 判定结果和四连进度始终在圆心上方。
     const reward=s.feedback&&s.verdict==='LIVE ×4';
     for(let i=0;i<4;i++){
       const x=i<2?-198+i*60:88+(i-2)*60;
       box(x-2,-67,54,11,outline);
       box(x,-65,50,7,reward?C.gold:s.chain>i?accent:'#797486');
     }
-    text(s.feedback?s.verdict:'空格踩拍',0,-53,23,s.feedback?C.gold:C.white,'center',160);
+    const hint=cue(s,pos);
+    const rapidCue=hint.startsWith('连点')&&!reward;
+    const message=s.hold||rapidCue?hint:s.feedback?s.verdict:hint||'空格踩拍';
+    const hintColor=rapidCue?'#5ff3dc':s.feedback||hint?C.gold:C.white;
+    text(message,0,-53,23,hintColor,'center',160);
 
     // 评级居左，曲目居右，不遮盖轨道。
     const edge=span-20;
@@ -300,8 +418,8 @@
     const title=s.change!==null?'下小节换曲':card.title;
     text(title,edge-126,-65,21,C.white,'right',300);
     text(!S.enabled?'M 开声音':Math.round(card.bpm)+' BPM',edge,-65,21,accent,'right',110);
-    text(card.name+'  ·  四拍 '+card.effect,edge,-34,18,accent,'right',440);
+    text(card.name+'  ·  四连 '+card.effect,edge,-34,18,accent,'right',440);
     c.restore();
   }
-  G.Music={scenes,settings,create,index,frame,tap,stop,hud,local,track,start,fade,compose,prepare,ranks,rank};
+  G.Music={drawNotes,noteAt,scenes,settings,create,index,frame,tap,stop,hud,local,track,start,fade,compose,prepare,ranks,rank};
 })();

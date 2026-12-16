@@ -104,7 +104,9 @@
         const audio=await decode(entry.file);
         if(!valid(audio,entry.bpm,entry.start))continue;
         files.set(id,entry.file);
-        M.local.set(id,{audio,title:entry.title,bpm:entry.bpm,start:entry.start});
+        const song={audio,title:entry.title,bpm:entry.bpm,start:entry.start};
+        G.Charts.forTrack(song);
+        M.local.set(id,song);
       }catch(e){console.warn('无法载入音乐位 '+id,e);}
       finally{
         busy.delete(id);
@@ -114,12 +116,12 @@
   }
   async function save(id,entry){
     busy.add(id);
-    if(entry)M.local.set(id,entry);
+    if(entry){G.Charts.forTrack(entry);M.local.set(id,entry);}
     else {M.local.delete(id);files.delete(id);}
     try{
       const reset=personal[id]?{builtin:true}:null;
       await store(id,entry?{title:entry.title,bpm:entry.bpm,start:entry.start,file:files.get(id)}:reset);
-      if(id===slot)status(entry?'已保存到此浏览器。可试听并修正自动估计的速度和第一拍。':'已恢复内置曲。');
+      if(id===slot)status(entry?'谱面已生成并保存。试听时可查看音符，校准后会重新排谱。':'已恢复内置曲。');
     }catch(e){
       if(id===slot)status('浏览器存储不可用，修改仅本次有效。');
     }finally{
@@ -131,13 +133,23 @@
     M.fade(preview);preview=null;
     cancelAnimationFrame(animation);
     $('preview').textContent='▶ 试听';
-    $('viz').classList.remove('playing');
+    drawChart(M.track(slot),4);
   }
   function enable(on){
     G.Save.data.pref.sound=on;G.Save.save();
     G.Sfx.setEnabled(on);
     $('enabled').checked=on;
     if(!on)stopPreview();
+  }
+  function drawChart(card,beat){
+    const canvas=$('viz'),ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();ctx.translate(canvas.width/2,canvas.height/2);
+    ctx.fillStyle='#78728c';ctx.fillRect(-canvas.width/2,-2,canvas.width,4);
+    ctx.strokeStyle=card.color;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(0,0,29,0,Math.PI*2);ctx.stroke();
+    M.drawNotes(ctx,card,beat,canvas.width/2,128);
+    ctx.restore();
   }
   function play(){
     if(preview){stopPreview();return;}
@@ -146,11 +158,10 @@
     preview=M.start(card,0,G.Save.data.setlist.volume);
     if(!preview){status('浏览器未能开启音频。');return;}
     $('preview').textContent='■ 停止试听';
-    $('viz').classList.add('playing');
     function pulse(){
       if(!preview)return;
       const beat=(G.Sfx.ctx.currentTime-preview.origin)*card.bpm/60;
-      $('viz').style.setProperty('--pulse',0.45+0.55*(1-beat%1));
+      drawChart(card,beat-G.Save.data.setlist.offset*card.bpm/60000);
       animation=requestAnimationFrame(pulse);
     }
     pulse();
@@ -187,7 +198,7 @@
     $('side').style.setProperty('--ink',c.color);
     $('title').textContent=c.name;
     $('kind').textContent=(c.boss?'BOSS':'LIVE')+'  /  '+c.bpm+' BPM';
-    $('effect').textContent='连中 4 拍　'+c.effect;
+    $('effect').textContent='连续命中 4 次　'+c.effect;
     $('source').textContent=(c.audio?'本地曲目　':'内置原创曲　')+c.title;
     const source=personal[slot];
     $('recommend').textContent=source?(c.title===source.title?
@@ -200,12 +211,7 @@
     $('load').disabled=busy.has(slot);
     for(const id of ['bpm','start','save','default'])$(id).disabled=!c.audio||busy.has(slot);
     $('bpm').value=c.bpm;$('start').value=c.start||0;
-    $('viz').replaceChildren();
-    for(let i=0;i<56;i++){
-      const b=document.createElement('i');
-      b.style.height=(12+Math.round(78*Math.abs(Math.sin(i*.17+slot)*Math.cos(i*.45+slot*3))))+'%';
-      $('viz').append(b);
-    }
+    if(!preview)drawChart(c,4);
   }
   function sliders(){
     const opts=G.Save.data.setlist;
@@ -253,7 +259,7 @@
       if(!f)return;
       $('file').value='';
       if(f.size>128*1024*1024){status('请选择小于 128 MB 的音频。');return;}
-      busy.add(id);details();status('正在读取歌曲和估计节拍…');
+      busy.add(id);details();status('正在分析节拍、长音和连点…');
       try{
         const audio=await decode(f);
         const {bpm,start}=detect(audio,M.scenes[id].boss);

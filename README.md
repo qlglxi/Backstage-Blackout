@@ -1,6 +1,6 @@
 # Backstage Blackout
 
-一款在 Live House 里边踩拍、边突围的像素生存游戏。用爱音的吉他横扫近身敌人，切换祥子用键盘音符拉开距离。找准节拍按下空格，连中四拍触发场景效果，十六连进入 S 级，直接伤害提高 50%。
+一款在 Live House 里边踩拍、边突围的像素生存游戏。用爱音的吉他横扫近身敌人，切换祥子用键盘音符拉开距离。找准节拍按下空格，连续命中四次触发场景效果，十六连进入 S 级，直接伤害提高 50%。
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
@@ -10,7 +10,7 @@
 
 推荐使用电脑、键盘和鼠标。离线版解压整个 ZIP 后双击 `index.html` 即可游玩，无需安装依赖。
 
-选择角色开局，按住鼠标左键持续演奏。底部节奏条的菱形音符到达圆心时按空格。每错一拍降一档，四拍奖励重新计数。每五波迎来一次 Boss 战，音乐也会在小节交界处切换。
+选择角色开局，按住鼠标左键持续演奏。看底部节奏条的圆心，用空格演奏。菱形按一下，金色长条按住到尾端，青色数字 1、2、3 各按一下。每次失误降一档，场景奖励重新计数。每五波迎来一次 Boss 战，音乐也会在小节交界处切换。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -49,7 +49,7 @@
 | 战斗和波次 | [40-run.js](src/40-run.js) · [30-entities.js](src/30-entities.js) |
 | 角色动作和 Boss | [31-performance.js](src/31-performance.js) · [32-character-bosses.js](src/32-character-bosses.js) |
 | 强化与组卡 | [35-live-cards.js](src/35-live-cards.js) · [58-pools.js](src/58-pools.js) |
-| 节奏和音频 | [43-music.js](src/43-music.js) · [60-music-room.js](src/60-music-room.js) |
+| 节奏和音频 | [43-chart.js](src/43-chart.js) · [43-music.js](src/43-music.js) · [60-music-room.js](src/60-music-room.js) |
 
 在项目根目录使用 Node.js 24 运行测试。界面检查还需要 Windows 上的 Edge 或 Chrome。
 

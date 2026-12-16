@@ -466,10 +466,11 @@ body {
 #music-room #music-pairs button[aria-pressed=true] { border-color:var(--ink); background-color:color-mix(in srgb,var(--ink) 20%,#151323); }
 #music-side { border:1px solid #41395a; padding:19px 23px 10px; background:#161425; border-radius:9px; }
 #music-effect { color:var(--ink); font-weight:bold; }
-#music-viz { display:flex; align-items:center; gap:3px; height:58px; margin:8px 0; }
-#music-viz i { flex:1; background:linear-gradient(var(--ink),#9985e1); transform:scaleY(var(--pulse,1)); }
-#music-viz:not(.playing) i { transform:none; opacity:.65; }
-#music-source { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#music-viz {display:block;width:100%;height:auto;margin:9px 0 4px;background:#0d0b19;border-radius:6px;}
+#music-legend {display:flex;justify-content:space-between;gap:6px;font-weight:bold;font-size:13px;margin:0 0 10px;}
+#music-legend span:nth-child(2){color:#ffd36a}
+#music-legend span:last-child{color:#5ff3dc}
+#music-source {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;font-weight:bold;color:#ede9fc;}
 #music-room #music-recommend { margin:3px 0 12px; font-size:13px; }
 #music-room .music-controls { gap:10px; margin-top:12px; align-items:flex-end; }
 #music-room .music-controls>* { flex:1; min-width:0; }

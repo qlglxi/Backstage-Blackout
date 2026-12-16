@@ -433,7 +433,7 @@
       ['鼠标', '瞄准'],
       ['鼠标左键（可长按）', '三拍连击，滑步后 1 秒内可直接接第三拍'],
       ['Shift', '朝移动方向滑步，原地时朝准星滑步。'],
-      ['空格', '常规演出踩拍，连中四拍触发场景效果'],
+      ['空格', '菱形点按，金条按住，青色数字依次连点'],
       ['Q', '技能（爱音回旋斩 / 祥子音符风暴）'],
       ['R', '演出技（爱音吉他三连切 / 祥子键盘回声阵）'],
       ['Tab', '换人（冷却 6 秒，换人时回复少量生命或获得护盾）'],
@@ -470,7 +470,7 @@
       '丰川家的保镖分批封锁出口。每波后休整 2.5 秒，每 5 波迎战 Boss。',
       '自动吸收经验球，走近拾取金币。升级时从三张强化卡中选一张。',
       '中场用金币买补给，星星金币留到主菜单的永久强化商店。',
-      '主菜单按 N 选音乐场景。空格踩拍，每错过一拍降一级。'
+      '按 N 选音乐场景。长条按到尾端，连点每颗按一次，四连触发奖励。'
     ]);
 
     beginHit();
@@ -900,7 +900,7 @@
       txt(ctx, '追光圈内停留 1.2 秒 · 已点亮 ' + encore.spots + ' 次', 167, H - 55,
         { size: 14, align: 'center', color: C.gold });
     } else if (run.time < 12 && run.wave <= 1) {
-      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · R 演出技 · Tab 换人 · Shift 滑步', run.musicScene?'音符到达下方圆心时按空格':'捡经验和金币，升级选强化卡'];
+      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · R 演出技 · Tab 换人 · Shift 滑步', run.musicScene?'空格踩拍 · 金条长按 · 数字连点':'捡经验和金币，升级选强化卡'];
       for (var ti = 0; ti < tips.length; ti++) {
         txt(ctx, tips[ti], run.musicScene ? 210 : W / 2, H - (run.musicScene ? 260 : 195) + ti * 18, {
           size: 12, align: 'center', color: C.dim, shadow: true
@@ -1571,6 +1571,7 @@
     if (run.musicScene) {
       var music = run.musicScene;
       rows.push(['最高节拍连击',music.best+'  COMBO   '+G.Music.rank(music.best).letter]);
+      rows.push(['长按完成 / 连点命中',music.holds+' / '+music.rapid]);
       rows.push(['场景卡触发',music.rewards+' 次']);
     }
     var pw = 460, px = W / 2 - pw / 2, py = 170;

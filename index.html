@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>BACKSTAGE BLACKOUT</title>
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="styles.css?v=20261216b" />
-<link rel="stylesheet" href="src/upgrades.css?v=20261216b" />
+<link rel="stylesheet" href="styles.css?v=20261216c" />
+<link rel="stylesheet" href="src/upgrades.css?v=20261216c" />
 </head>
 <body>
   <canvas id="game" width="1664" height="936" tabindex="-1" aria-label="BACKSTAGE BLACKOUT 游戏画面"></canvas>
@@ -166,7 +166,7 @@
       <label><input type="checkbox" id="music-enabled"> 开启声音</label>
       <button id="music-close">返回　Esc</button>
     </header>
-    <p>每 5 波换一组，第 5 波进入高速 Boss 曲。空格踩拍，连中 4 拍触发场景效果。每错一拍降一档。PERFECT ±60 ms · GOOD ±120 ms。</p>
+    <p>每 5 波换一组，第 5 波进入高速 Boss 曲。空格踩拍，连续命中 4 次触发场景效果。每错一次降一档。PERFECT ±60 ms · GOOD ±120 ms。</p>
     <div id="music-ranks" aria-label="连续踩拍伤害加成"></div>
     <div class="music-columns">
       <section>
@@ -175,7 +175,8 @@
       <section id="music-side">
         <small id="music-kind"></small><h2 id="music-title"></h2>
         <div id="music-effect"></div>
-        <div id="music-viz" aria-hidden="true"></div>
+        <canvas id="music-viz" width="824" height="90" aria-label="当前歌曲的节奏谱面预览"></canvas>
+        <div id="music-legend"><span>◆ 单点</span><span>▮━○ 按住到尾端</span><span>① ② ③ 分别点按</span></div>
         <div id="music-source"></div>
         <p id="music-recommend"></p>
         <div class="music-controls"><button id="music-preview">▶ 试听</button><button id="music-first">设为首组</button></div>
@@ -213,27 +214,28 @@
        而且 file:// 下异常详情被跨源屏蔽，页面上只会写一句没用的 "Script error."。
        **每次改完 src/*.js 就把这串日期改一下**（20261013b → 20261014 之类），浏览器就会重新读文件。
        真遇到报错时跑 `node dev/diagnose.js --ui`：它换用 http + CDP，能给出真实堆栈。 -->
-  <script src="src/00-core.js?v=20261216b"></script>
-  <script src="src/05-player-pixels.js?v=20261216b"></script>
-  <script src="src/06-guard-pixels.js?v=20261216b"></script>
-  <script src="src/07-boss-catalog.js?v=20261216b"></script>
-  <script src="src/10-sprites.js?v=20261216b"></script>
-  <script src="src/20-data.js?v=20261216b"></script>
-  <script src="src/30-entities.js?v=20261216b"></script>
-  <script src="src/31-performance.js?v=20261216b"></script>
-  <script src="src/32-character-bosses.js?v=20261216b"></script>
-  <script src="src/35-live-cards.js?v=20261216b"></script>
-  <script src="src/40-run.js?v=20261216b"></script>
-  <script src="src/42-encore.js?v=20261216b"></script>
-  <script src="src/43-music.js?v=20261216b"></script>
-  <script src="src/50-ui.js?v=20261216b"></script>
-  <script src="src/55-boss-studio.js?v=20261216b"></script>
-  <script src="src/56-upgrades.js?v=20261216b"></script>
-  <script src="src/57-decks.js?v=20261216b"></script>
-  <script src="src/58-pools.js?v=20261216b"></script>
-  <script src="src/59-deck-ui.js?v=20261216b"></script>
-  <script src="assets/local-set.js?v=20261216b"></script>
-  <script src="src/60-music-room.js?v=20261216b"></script>
-  <script src="src/90-main.js?v=20261216b"></script>
+  <script src="src/00-core.js?v=20261216c"></script>
+  <script src="src/05-player-pixels.js?v=20261216c"></script>
+  <script src="src/06-guard-pixels.js?v=20261216c"></script>
+  <script src="src/07-boss-catalog.js?v=20261216c"></script>
+  <script src="src/10-sprites.js?v=20261216c"></script>
+  <script src="src/20-data.js?v=20261216c"></script>
+  <script src="src/30-entities.js?v=20261216c"></script>
+  <script src="src/31-performance.js?v=20261216c"></script>
+  <script src="src/32-character-bosses.js?v=20261216c"></script>
+  <script src="src/35-live-cards.js?v=20261216c"></script>
+  <script src="src/40-run.js?v=20261216c"></script>
+  <script src="src/42-encore.js?v=20261216c"></script>
+  <script src="src/43-chart.js?v=20261216c"></script>
+  <script src="src/43-music.js?v=20261216c"></script>
+  <script src="src/50-ui.js?v=20261216c"></script>
+  <script src="src/55-boss-studio.js?v=20261216c"></script>
+  <script src="src/56-upgrades.js?v=20261216c"></script>
+  <script src="src/57-decks.js?v=20261216c"></script>
+  <script src="src/58-pools.js?v=20261216c"></script>
+  <script src="src/59-deck-ui.js?v=20261216c"></script>
+  <script src="assets/local-set.js?v=20261216c"></script>
+  <script src="src/60-music-room.js?v=20261216c"></script>
+  <script src="src/90-main.js?v=20261216c"></script>
 </body>
 </html>

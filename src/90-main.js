@@ -278,7 +278,7 @@
     if (dt < 0) dt = 0;            // 时间戳回退（切标签页/系统调整时钟）保护
     if (dt > 0.25) dt = 0.25;      // 切标签页回来不要瞬移
     if (G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
-      G.Music.stop();
+      G.Music.frame(game.run,0,true);
       acc = 0;
       G.Input.endFrame();
       return;
@@ -287,7 +287,7 @@
 
     // 全局按键（不分屏幕）
     if (G.Input.wasPressed('u')) {
-      G.Music.stop();
+      G.Music.frame(game.run,0,true);
       G.Guide.open();
       acc = 0;
       return;
