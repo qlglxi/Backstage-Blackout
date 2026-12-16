@@ -230,44 +230,77 @@
     if(!s){c.restore();return;}
     const card=s.card,pos=position(s),p=pos-Math.floor(pos);
     const pulse=Math.max(0,1-Math.min(p,1-p)*5);
-    c.translate(18,G.CFG.VIEW_H-137);
-    const tier=s.grade,ink=tier.color;
-    box(0,-88,344,81,'rgba(13,12,29,0.93)');
-    box(0,-88,4,81,ink);
-    c.save();
-    c.translate(19,-25);c.transform(1,0,-0.14,1,0,0);
-    c.font='900 '+(58+(s.feedback&&s.combo?Math.ceil(6*pulse):0))+'px Arial Black,Arial,sans-serif';
-    c.textAlign='left';c.fillStyle='#53335c';c.fillText(tier.letter,3,4);
-    c.fillStyle=ink;c.shadowColor=ink;c.shadowBlur=s.combo?9:0;c.fillText(tier.letter,0,0);
-    c.restore();
-    label(s.combo+'  COMBO',88,-57,18,C.white,122);
-    label('伤害 ×'+tier.mul.toFixed(2),219,-57,17,ink,114);
-    for(let i=0;i<ranks.length;i++){
-      const lit=s.combo>=ranks[i].min;
-      box(88+i*41,-47,36,3,lit?ranks[i].color:'#413d55');
-      label(ranks[i].letter,99+i*41,-23,15,lit?ranks[i].color:'#827c99');
+    const tier=s.grade,ink=tier.color,accent=card.color;
+    const W=G.CFG.VIEW_W,H=G.CFG.VIEW_H;
+    // 轨道直接绘制在场景上，文字与音符描边，屏幕下沿留给敌人方位标记。
+    c.translate(W/2,H-78);
+    c.lineJoin='round';
+    const outline='rgba(10,8,21,.9)';
+    function text(value,x,y,size,color,align,max){
+      c.font='bold '+size+'px "Microsoft YaHei",sans-serif';
+      c.textAlign=align;
+      c.lineWidth=4;c.strokeStyle=outline;c.strokeText(value,x,y,max);
+      c.fillStyle=color;c.fillText(value,x,y,max);
     }
-    box(0,0,398,117,'rgba(13,12,29,0.91)');
-    box(0,0,4,117,card.color);
-    label(card.name,17,26,18,card.color);
-    label(!S.enabled?'M 开声音':Math.round(card.bpm)+' BPM',107,25,14,C.white);
-    label(s.change!==null?'下小节换曲':card.title,198,25,14,'#d7d0ea',180);
-    label('连中 4 拍 · '+card.effect,17,49,14,'#d5cfe8',292);
-    for(let j=0;j<4;j++)box(316+j*16,39,12,9,s.chain>j?card.color:'#544b67');
-    box(18,81,279,2,'#695d80');
-    const reach=92*GOOD_MS*card.bpm/60000;
-    box(157-reach,64,2*reach,35,'#373048');
-    box(155,62,4,39,C.white);
-    for(let j=-1;j<=2;j++){
-      const x=157+(j-p)*92;
-      if(x<22||x>293)continue;
-      const side=(Math.floor(pos)+j)%4===0?13:9;
-      c.save();c.translate(x,82);c.rotate(Math.PI/4);
-      box(-side/2,-side/2,side,side,Math.abs(x-157)<9?C.white:card.color);
+    const span=W/2-28,stride=196;
+    const reach=stride*GOOD_MS*card.bpm/60000;
+    const perfect=stride*PERFECT_MS*card.bpm/60000;
+    box(-span,-4,span*2,8,'rgba(10,8,21,.55)');
+    box(-span,-1.5,span,3,'rgba(224,221,245,.48)');
+    box(0,-1.5,span,3,'rgba(229,236,255,.84)');
+    for(let i=-16;i<=16;i++){
+      const x=i*stride/4,h=i%4===0?19:9;
+      box(x-1,-h/2,2,h,x<0?'rgba(224,221,245,.34)':'rgba(229,236,255,.7)');
+    }
+    // 判定区随歌曲速度缩放，始终与实际毫秒窗口对齐。
+    c.save();c.globalAlpha=0.18;
+    box(-reach,-25,reach*2,50,accent);
+    box(-perfect,-25,perfect*2,50,accent);
+    c.restore();
+    box(-4,-34,8,68,outline);
+    box(-2,-34,4,68,C.white);
+    c.beginPath();c.arc(0,0,30+pulse*4,0,tau);
+    c.strokeStyle=outline;c.lineWidth=8+pulse*2;c.stroke();
+    c.strokeStyle=pulse>0.65?C.white:accent;c.lineWidth=4+pulse*2;c.stroke();
+    const count=Math.ceil(span/stride);
+    for(let j=1-count;j<=count;j++){
+      const x=(j-p)*stride;
+      if(Math.abs(x)>=span)continue;
+      const past=x < -reach,hot=Math.abs(x)<=reach;
+      const side=(Math.floor(pos)+j)%4===0?26:21;
+      c.save();
+      c.globalAlpha=(past?0.35:1)*Math.min(1,(span-Math.abs(x))/32);
+      c.translate(x,0);c.rotate(Math.PI/4);
+      box(-side/2-2,-side/2-2,side+4,side+4,outline);
+      box(-side/2,-side/2,side,side,hot?C.white:accent);
+      if(!past)box(-4,-4,8,8,hot?'#252038':'#fff');
       c.restore();
     }
-    c.strokeStyle=card.color;c.lineWidth=1.5+pulse*2;c.beginPath();c.arc(157,82,13+pulse*3,0,tau);c.stroke();
-    label(s.feedback?s.verdict:'空格踩拍',306,88,15,s.feedback?C.gold:C.white,86);
+
+    // 判定结果和四拍进度始终在圆心上方。
+    const reward=s.feedback&&s.verdict==='LIVE ×4';
+    for(let i=0;i<4;i++){
+      const x=i<2?-198+i*60:88+(i-2)*60;
+      box(x-2,-67,54,11,outline);
+      box(x,-65,50,7,reward?C.gold:s.chain>i?accent:'#797486');
+    }
+    text(s.feedback?s.verdict:'空格踩拍',0,-53,23,s.feedback?C.gold:C.white,'center',160);
+
+    // 评级居左，曲目居右，不遮盖轨道。
+    const edge=span-20;
+    text(tier.letter,-edge,-37,64,ink,'left',58);
+    text(s.combo+' COMBO',-edge+66,-67,22,C.white,'left',140);
+    text('伤害 ×'+tier.mul.toFixed(2),-edge+218,-67,20,ink,'left',135);
+    for(let i=0;i<ranks.length;i++){
+      const x=-edge+66+i*45,lit=s.combo>=ranks[i].min;
+      box(x-1,-57,40,7,outline);
+      box(x,-56,38,5,lit?ranks[i].color:'#797486');
+      text(ranks[i].letter,x+19,-30,18,lit?ranks[i].color:'#b9b4c9','center',30);
+    }
+    const title=s.change!==null?'下小节换曲':card.title;
+    text(title,edge-126,-65,21,C.white,'right',300);
+    text(!S.enabled?'M 开声音':Math.round(card.bpm)+' BPM',edge,-65,21,accent,'right',110);
+    text(card.name+'  ·  四拍 '+card.effect,edge,-34,18,accent,'right',440);
     c.restore();
   }
   G.Music={scenes,settings,create,index,frame,tap,stop,hud,local,track,start,fade,compose,prepare,ranks,rank};

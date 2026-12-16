@@ -859,6 +859,10 @@
       var tw2 = ctx.measureText(run.caption.text).width + 54;
       var px = clamp(W / 2 - tw2 / 2, 12, W - tw2 - 12);
       var py = H - 96;
+      if (run.musicScene) {
+        px = W - tw2 - 24;
+        py = H - 230;
+      }
       panel(ctx, px, py, tw2, 38, { fill: 'rgba(10,8,18,0.88)', border: who.color });
       G.Sprites.draw(ctx, who.id, px + 20, py + 30, 1, 0, { size: 26 });
       txt(ctx, run.caption.text, px + 38, py + 24, { size: 13, color: C.text });
@@ -896,9 +900,9 @@
       txt(ctx, '追光圈内停留 1.2 秒 · 已点亮 ' + encore.spots + ' 次', 167, H - 55,
         { size: 14, align: 'center', color: C.gold });
     } else if (run.time < 12 && run.wave <= 1) {
-      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · R 演出技 · Tab 换人 · Shift 滑步', run.musicScene?'看左下角，音符到中心时按空格':'捡经验和金币，升级选强化卡'];
+      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · R 演出技 · Tab 换人 · Shift 滑步', run.musicScene?'音符到达下方圆心时按空格':'捡经验和金币，升级选强化卡'];
       for (var ti = 0; ti < tips.length; ti++) {
-        txt(ctx, tips[ti], W / 2, H - 195 + ti * 18, {
+        txt(ctx, tips[ti], run.musicScene ? 210 : W / 2, H - (run.musicScene ? 260 : 195) + ti * 18, {
           size: 12, align: 'center', color: C.dim, shadow: true
         });
       }
@@ -1645,9 +1649,9 @@
       ui.toastT -= 1 / 60;
       ctx.save();
       ctx.globalAlpha = clamp(ui.toastT / 0.4, 0, 1);
-      var tw = 220;
-      panel(ctx, CFG.VIEW_W / 2 - tw / 2, CFG.VIEW_H - 150, tw, 30, { fill: 'rgba(10,8,18,0.9)', border: C.purple });
-      txt(ctx, ui.toastText, CFG.VIEW_W / 2, CFG.VIEW_H - 130, { size: 13, align: 'center', color: C.text });
+      var tw = 220, toastY = CFG.VIEW_H - (run && run.musicScene ? 198 : 150);
+      panel(ctx, CFG.VIEW_W / 2 - tw / 2, toastY, tw, 30, { fill: 'rgba(10,8,18,0.9)', border: C.purple });
+      txt(ctx, ui.toastText, CFG.VIEW_W / 2, toastY + 20, { size: 13, align: 'center', color: C.text });
       ctx.restore();
     }
     ctx.restore();
