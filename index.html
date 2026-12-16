@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BACKSTAGE BLACKOUT</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="styles.css?v=20261215e" />
+<link rel="stylesheet" href="src/upgrades.css?v=20261215e" />
+</head>
+<body>
+  <canvas id="game" width="1664" height="936" tabindex="-1" aria-label="BACKSTAGE BLACKOUT 游戏画面"></canvas>
+  <div id="boot-hint">正在启动…</div>
+  <pre id="err" hidden></pre>
+
+  <main id="boss-studio" hidden aria-labelledby="boss-studio-title">
+    <div class="boss-studio-shell">
+      <header class="boss-studio-header">
+        <div>
+          <h1 id="boss-studio-title">Boss 编排</h1>
+          <p>为四个出场位挑选角色，保存后从下一局生效。</p>
+        </div>
+        <button type="button" class="boss-control" id="boss-studio-close">返回主菜单</button>
+      </header>
+      <section class="boss-encounters" id="boss-encounters" aria-labelledby="boss-encounters-title">
+        <h2 id="boss-encounters-title">角色 Boss 试打</h2>
+      </section>
+      <div class="boss-studio-layout">
+        <section class="boss-studio-side" aria-labelledby="boss-slots-title">
+          <h2 id="boss-slots-title">出场顺序</h2>
+          <div id="boss-slots" class="boss-slots"></div>
+          <button type="button" class="boss-control" id="boss-restore">恢复当前出场位</button>
+          <p id="boss-save-state" class="boss-status" role="status"></p>
+          <div class="boss-run-setup">
+            <label for="boss-player">出战角色</label>
+            <select id="boss-player">
+              <option value="anon">千早爱音</option>
+              <option value="sakiko">丰川祥子</option>
+            </select>
+            <button type="button" class="boss-control" id="boss-relay" aria-describedby="boss-relay-tip">开始四连战</button>
+            <p id="boss-relay-tip" class="boss-status">按已保存的顺序出场。每过一场选一张强化。</p>
+          </div>
+        </section>
+        <section class="boss-studio-library" aria-labelledby="boss-library-title">
+          <h2 id="boss-library-title">候选角色</h2>
+          <div class="boss-filters">
+            <label>搜索角色<input id="boss-search" type="search" placeholder="姓名、乐队或别名" autocomplete="off"></label>
+            <label>乐队<select id="boss-band"><option value="">全部乐队</option></select></label>
+          </div>
+          <p id="boss-count" class="boss-status" role="status"></p>
+          <div id="boss-cards" class="boss-cards"></div>
+        </section>
+        <section class="boss-studio-preview" aria-labelledby="boss-preview-title">
+          <h2 id="boss-preview-title">当前预览</h2>
+          <div class="boss-art">
+            <img id="boss-art-image" alt="" hidden>
+            <canvas id="boss-art-default" width="128" height="128" aria-hidden="true"></canvas>
+          </div>
+          <p id="boss-preview-name" class="boss-name"></p>
+          <p id="boss-preview-style" class="boss-status"></p>
+          <p id="boss-preview-tip" class="boss-status"></p>
+          <div class="boss-preview-actions">
+            <label class="boss-kit-choice" for="boss-kit">出场招式<select id="boss-kit"></select></label>
+            <button type="button" id="boss-assign" class="boss-control boss-primary">安排出场</button>
+            <button type="button" id="boss-practice" class="boss-control">试打当前预览</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="upgrades" aria-labelledby="guide-title"></dialog>
+  <dialog id="decks" aria-labelledby="deck-heading">
+    <header><div><small>BACKSTAGE BLACKOUT　/　SETLIST</small><h1 id="deck-heading">卡组管理</h1></div>
+      <nav id="mix-tabs" aria-label="卡组功能">
+        <button data-view="browse">选择卡组</button><button data-view="edit">自定义卡组</button><button data-view="rent">租借开局卡</button>
+      </nav>
+      <b id="deck-balance"></b><button id="deck-close" type="button">返回　Esc</button>
+    </header>
+    <section id="mix-panel">
+      <aside>
+        <div id="mix-browse">
+          <div class="mix-row"><strong>我的卡组</strong><button id="mix-new">＋ 新建</button></div>
+          <div id="mix-mine"></div>
+          <div class="mix-row"><strong>预设卡组 · 100</strong><button id="mix-roll">⤨ 随机选</button></div>
+          <select id="mix-style" aria-label="主流派"><option value="">全部流派</option></select>
+        </div>
+        <div id="mix-list"></div>
+        <div id="mix-edit" hidden>
+          <strong>保存位置</strong>
+          <select id="mix-slot" aria-label="自定义卡组位置"></select>
+          <input id="mix-name" maxlength="14" placeholder="给这套卡起个名字" aria-label="卡组名称" autocomplete="off">
+          <div id="mix-tally"></div>
+          <progress id="mix-progress" max="100" value="0" aria-label="组卡进度"></progress>
+          <p id="mix-hint"></p>
+          <button id="mix-fill">随机补足 100 张</button>
+          <button id="mix-random">重抽 100 张</button>
+          <button id="mix-clear">清空已选</button>
+          <button id="mix-undo">撤销上一步</button>
+          <button id="mix-delete">释放保存位</button>
+        </div>
+      </aside>
+      <main>
+        <div class="mix-row">
+          <div><h2 id="mix-title"></h2><p id="mix-tip"></p></div>
+          <button id="mix-copy">复制到自定义</button>
+        </div>
+        <div id="mix-counts"></div>
+        <div class="mix-filters">
+          <input id="mix-search" type="search" aria-label="搜索强化" placeholder="搜索卡名、效果或角色" autocomplete="off">
+          <select id="mix-theme" aria-label="强化类别"><option value="">全部类型</option><option value="base">基础强化</option></select>
+          <select id="mix-grade" aria-label="稀有度"><option value="">全部稀有度</option></select>
+          <select id="mix-mode" aria-label="入组状态"><option value="">全部卡牌</option><option value="in">只看已选</option><option value="out">只看未选</option></select>
+          <button id="mix-reset">重置筛选</button>
+        </div>
+        <div class="mix-row" id="mix-tools">
+          <span id="mix-result"></span>
+          <button id="mix-include">加入筛选结果</button><button id="mix-exclude">移除筛选结果</button>
+        </div>
+        <div id="mix-grid"></div>
+      </main>
+      <footer>
+        <span id="mix-status" role="status"></span>
+        <button id="mix-save">保存</button>
+        <button id="mix-apply">设为当前</button>
+        <select id="mix-hero" aria-label="出战角色"><option value="anon">千早爱音</option><option value="sakiko">丰川祥子</option></select>
+        <button id="mix-play">使用并开局</button>
+      </footer>
+    </section>
+    <section id="deck-rental" hidden>
+    <p>开局即获得三张强化卡。首次免费，之后每局 60 金币。<span id="mix-rental"></span></p>
+    <nav id="deck-nav" aria-label="选择卡组"></nav>
+    <h2 id="deck-title"></h2><p id="deck-tip"></p>
+    <div id="deck-slots"></div>
+    <section id="deck-builder" hidden>
+      <div class="dk-tools">
+        <input id="deck-search" type="search" placeholder="搜卡名或效果，如 滑步" aria-label="搜索卡牌" autocomplete="off">
+        <select id="deck-grade" aria-label="筛选稀有度"><option value="">全部稀有度</option><option value="legendary">传说</option><option value="epic">史诗</option><option value="rare">稀有</option><option value="common">普通</option></select>
+        <button id="deck-save" type="button">保存自选</button>
+      </div>
+      <div id="deck-pool"></div>
+    </section>
+    <footer>
+      <span id="deck-status" role="status"></span>
+      <label>出战　<select id="deck-hero"><option value="anon">千早爱音</option><option value="sakiko">丰川祥子</option></select></label>
+      <button id="deck-launch" type="button"></button>
+    </footer>
+    </section>
+  </dialog>
+  <dialog id="save-tools" class="game-dialog" aria-labelledby="save-tools-title">
+    <form method="dialog" class="game-dialog-header">
+      <h2 id="save-tools-title">存档管理</h2>
+      <button type="submit" class="boss-control" autofocus>关闭</button>
+    </form>
+    <p id="save-current" class="boss-status"></p>
+    <button type="button" id="save-export" class="boss-control">导出 JSON 备份</button>
+    <label class="save-tools-file" for="save-file">选择要导入的备份</label>
+    <input type="file" id="save-file" accept=".json,application/json">
+    <p id="save-feedback" class="boss-status" role="status" aria-live="polite"></p>
+    <button type="button" id="save-import" class="boss-control boss-primary" disabled>覆盖本地进度</button>
+    <button type="button" id="save-reset" class="boss-control save-tools-reset">清空进度</button>
+  </dialog>
+  <dialog id="music-room" aria-labelledby="music-heading">
+    <header>
+      <div><small>BACKSTAGE BLACKOUT　 /　 LIVE SET</small><h1 id="music-heading">音乐场景卡</h1></div>
+      <label><input type="checkbox" id="music-enabled"> 开启声音</label>
+      <button id="music-close">返回　Esc</button>
+    </header>
+    <p>每 5 波换一组，第 5 波进入高速 Boss 曲。空格踩拍，连中 4 拍触发场景效果。每错一拍降一档。PERFECT ±60 ms · GOOD ±120 ms。</p>
+    <div id="music-ranks" aria-label="连续踩拍伤害加成"></div>
+    <div class="music-columns">
+      <section>
+        <div id="music-pairs"></div>
+      </section>
+      <section id="music-side">
+        <small id="music-kind"></small><h2 id="music-title"></h2>
+        <div id="music-effect"></div>
+        <div id="music-viz" aria-hidden="true"></div>
+        <div id="music-source"></div>
+        <p id="music-recommend"></p>
+        <div class="music-controls"><button id="music-preview">▶ 试听</button><button id="music-first">设为首组</button></div>
+        <hr>
+        <div class="music-controls"><button id="music-load">导入本地歌曲</button><button id="music-personal" hidden>本机预设</button><button id="music-default">恢复内置曲</button></div>
+        <input type="file" id="music-file" accept="audio/*,.flac,.wav,.mp3,.m4a,.ogg" hidden>
+        <div class="music-controls">
+          <label>速度 BPM<input id="music-bpm" type="number" min="55" max="240" step="0.1"></label>
+          <label>第一拍（秒）<input id="music-start" type="number" min="0" step="0.005"></label>
+          <button id="music-save">应用校准</button>
+        </div>
+        <p id="music-status" role="status"></p>
+      </section>
+    </div>
+    <footer>
+      <label>音乐音量 <input type="range" min="0" max="100" id="music-volume"><output id="music-vol"></output></label>
+      <label>判定偏移 <input type="range" min="-200" max="200" step="5" id="music-offset"><output id="music-ms"></output></label>
+      <button id="music-reset">重置偏移</button>
+    </footer>
+  </dialog>
+  <dialog id="game-settings" class="game-dialog" aria-labelledby="game-settings-title">
+    <form method="dialog" class="game-dialog-header">
+      <h2 id="game-settings-title">画面与声音</h2>
+      <button type="submit" class="boss-control" autofocus>关闭</button>
+    </form>
+    <div class="game-settings-options">
+      <label><input type="checkbox" id="setting-sound"> 音效与背景音乐</label>
+      <label><input type="checkbox" id="setting-shake"> 镜头震动</label>
+      <label><input type="checkbox" id="setting-scanline"> 复古扫描线</label>
+    </div>
+  </dialog>
+
+  <!-- 脚本后面那个 ?v= 是**缓存版本号**（2026-10-13 加）。
+       用 file:// 双击打开时，浏览器对本地文件的缓存很激进，新旧 js 混着用会出现"莫名其妙的报错"，
+       而且 file:// 下异常详情被跨源屏蔽，页面上只会写一句没用的 "Script error."。
+       **每次改完 src/*.js 就把这串日期改一下**（20261013b → 20261014 之类），浏览器就会重新读文件。
+       真遇到报错时跑 `node dev/diagnose.js --ui`：它换用 http + CDP，能给出真实堆栈。 -->
+  <script src="src/00-core.js?v=20261215e"></script>
+  <script src="src/05-player-pixels.js?v=20261215e"></script>
+  <script src="src/06-guard-pixels.js?v=20261215e"></script>
+  <script src="src/07-boss-catalog.js?v=20261215e"></script>
+  <script src="src/10-sprites.js?v=20261215e"></script>
+  <script src="src/20-data.js?v=20261215e"></script>
+  <script src="src/30-entities.js?v=20261215e"></script>
+  <script src="src/31-performance.js?v=20261215e"></script>
+  <script src="src/32-character-bosses.js?v=20261215e"></script>
+  <script src="src/35-live-cards.js?v=20261215e"></script>
+  <script src="src/40-run.js?v=20261215e"></script>
+  <script src="src/42-encore.js?v=20261215e"></script>
+  <script src="src/43-music.js?v=20261215e"></script>
+  <script src="src/50-ui.js?v=20261215e"></script>
+  <script src="src/55-boss-studio.js?v=20261215e"></script>
+  <script src="src/56-upgrades.js?v=20261215e"></script>
+  <script src="src/57-decks.js?v=20261215e"></script>
+  <script src="src/58-pools.js?v=20261215e"></script>
+  <script src="src/59-deck-ui.js?v=20261215e"></script>
+  <script src="assets/local-set.js?v=20261215e"></script>
+  <script src="src/60-music-room.js?v=20261215e"></script>
+  <script src="src/90-main.js?v=20261215e"></script>
+</body>
+</html>

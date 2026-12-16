@@ -1,0 +1,13 @@
+*.zip
+*.log
+*.flac
+*.wav
+*.mp3
+*.ogg
+*.m4a
+*.ncm
+*.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db

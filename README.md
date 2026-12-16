@@ -1,0 +1,70 @@
+# Backstage Blackout
+
+一款在 Live House 里边踩拍、边突围的像素生存游戏。用爱音的吉他横扫近身敌人，切换祥子用键盘音符拉开距离。找准节拍按下空格，连中四拍触发场景效果，十六连进入 S 级，直接伤害提高 50%。
+
+**[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
+
+![Backstage Blackout 主菜单](docs/shots/menu.png)
+
+## 第一次玩
+
+推荐使用电脑、键盘和鼠标。离线版解压整个 ZIP 后双击 `index.html` 即可游玩，无需安装依赖。
+
+选择角色开局，按住鼠标左键持续演奏。左下角的菱形音符到达圆心时按空格。每错一拍降一档，四拍奖励重新计数。每五波迎来一次 Boss 战，音乐也会在小节交界处切换。
+
+| 按键 | 操作 |
+| --- | --- |
+| WASD / 方向键 | 移动 |
+| 鼠标 / 左键 | 瞄准 / 按住连续攻击 |
+| 空格 | 踩拍，PERFECT ±60 ms，GOOD ±120 ms |
+| Q / R | 角色技能 / 演出技 |
+| Shift / Tab | 滑步闪避 / 换人 |
+| U / M | 强化图鉴 / 声音开关 |
+| Esc / 回车 | 暂停或返回 / 确认或离开商店 |
+| 主菜单 B / N | 卡组管理 / 音乐场景卡 |
+
+![实战中的吉他重奏与 S 级连击](docs/shots/stage.png)
+
+## 还可以怎么玩
+
+- **三分钟返场**适合快速体验。连续击倒保镖，跟随箭头在追光圈内停留，争取更高得分。
+- **卡组管理**提供 312 张强化卡、100 套预设与 5 个自定义存档位。可以从 12 张传说卡里挑一张，再配两张非传说强化租借开局。
+- **Boss 工坊**可从 61 位候选角色里编排四场连战。也能直接单挑第 25、30、35、40 波的专属 Boss。
+- **音乐室**内置 8 首合成器乐循环，支持导入可播放的本地音频、估算 BPM、校准第一拍和调整判定偏移。
+
+| 卡组管理 | 音乐场景卡 |
+| --- | --- |
+| ![卡组管理](docs/shots/decks.png) | ![音乐场景卡](docs/shots/music.png) |
+
+## 存档与音乐
+
+战绩和卡组保存在当前浏览器。在线版与离线版的存档各自独立，可在永久强化商店里导出和导入 JSON 备份。导入的歌曲仅保存在本机浏览器的 IndexedDB 中，备份文件不包含音频。
+
+## 开发与验证
+
+游戏使用原生 JavaScript、Canvas 2D 与 Web Audio。运行时无需后端服务。战斗逻辑以 120 Hz 固定步长更新，节奏判定使用音频时钟。卡牌通过战斗事件触发，音乐场景独立于普通强化池。
+
+| 模块 | 入口 |
+| --- | --- |
+| 战斗和波次 | [40-run.js](src/40-run.js) · [30-entities.js](src/30-entities.js) |
+| 角色动作和 Boss | [31-performance.js](src/31-performance.js) · [32-character-bosses.js](src/32-character-bosses.js) |
+| 强化与组卡 | [35-live-cards.js](src/35-live-cards.js) · [58-pools.js](src/58-pools.js) |
+| 节奏和音频 | [43-music.js](src/43-music.js) · [60-music-room.js](src/60-music-room.js) |
+
+在项目根目录使用 Node.js 24 运行测试。界面检查还需要 Windows 上的 Edge 或 Chrome。
+
+```sh
+node dev/smoke.js
+node --test dev/upgrades.js dev/character-bosses.js dev/encore.js dev/slide.js dev/pathing.js dev/live-cards.js dev/decks.js dev/pools.js dev/performance.js
+node dev/diagnose.js --ui
+```
+
+在 PowerShell 中生成离线包。
+
+```powershell
+./dev/package.ps1 -Destination ../Backstage-Blackout-Offline.zip
+```
+
+## 作品说明
+
+本项目是基于《BanG Dream!》的非官方、非商业同人练习作品。角色与世界观相关权利归原权利人所有。开发过程中使用了 AI 辅助编程与美术制作。公开版本不附带商业歌曲录音或个人存档。

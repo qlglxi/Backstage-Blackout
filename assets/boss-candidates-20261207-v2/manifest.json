@@ -1,0 +1,569 @@
+{
+  "canvas": [
+    96,
+    96
+  ],
+  "anchor": [
+    48,
+    88
+  ],
+  "pose": "front idle",
+  "coverage": "12 支正式乐队成员，附纯田真奈",
+  "characters": [
+    {
+      "name": "kasumi-toyama",
+      "display_name": "户山香澄",
+      "japanese_name": "戸山 香澄",
+      "band": "Poppin’Party",
+      "file": "01-poppin-party/kasumi-toyama.png",
+      "reference": "https://bandori.party/member/6/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "tae-hanazono",
+      "display_name": "花园多惠",
+      "japanese_name": "花園 たえ",
+      "band": "Poppin’Party",
+      "file": "01-poppin-party/tae-hanazono.png",
+      "reference": "https://bandori.party/member/7/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "rimi-ushigome",
+      "display_name": "牛込里美",
+      "japanese_name": "牛込 りみ",
+      "band": "Poppin’Party",
+      "file": "01-poppin-party/rimi-ushigome.png",
+      "reference": "https://bandori.party/member/8/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "saya-yamabuki",
+      "display_name": "山吹沙绫",
+      "japanese_name": "山吹 沙綾",
+      "band": "Poppin’Party",
+      "file": "01-poppin-party/saya-yamabuki.png",
+      "reference": "https://bandori.party/member/9/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "arisa-ichigaya",
+      "display_name": "市谷有咲",
+      "japanese_name": "市ヶ谷 有咲",
+      "band": "Poppin’Party",
+      "file": "01-poppin-party/arisa-ichigaya.png",
+      "reference": "https://bandori.party/member/10/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "ran-mitake",
+      "display_name": "美竹兰",
+      "japanese_name": "美竹 蘭",
+      "band": "Afterglow",
+      "file": "02-afterglow/ran-mitake.png",
+      "reference": "https://bandori.party/member/11/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "moca-aoba",
+      "display_name": "青叶摩卡",
+      "japanese_name": "青葉 モカ",
+      "band": "Afterglow",
+      "file": "02-afterglow/moca-aoba.png",
+      "reference": "https://bandori.party/member/12/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "himari-uehara",
+      "display_name": "上原绯玛丽",
+      "japanese_name": "上原 ひまり",
+      "band": "Afterglow",
+      "file": "02-afterglow/himari-uehara.png",
+      "reference": "https://bandori.party/member/13/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "tomoe-udagawa",
+      "display_name": "宇田川巴",
+      "japanese_name": "宇田川 巴",
+      "band": "Afterglow",
+      "file": "02-afterglow/tomoe-udagawa.png",
+      "reference": "https://bandori.party/member/14/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "tsugumi-hazawa",
+      "display_name": "羽泽鸫",
+      "japanese_name": "羽沢 つぐみ",
+      "band": "Afterglow",
+      "file": "02-afterglow/tsugumi-hazawa.png",
+      "reference": "https://bandori.party/member/15/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "aya-maruyama",
+      "display_name": "丸山彩",
+      "japanese_name": "丸山 彩",
+      "band": "Pastel＊Palettes",
+      "file": "03-pastel-palettes/aya-maruyama.png",
+      "reference": "https://bandori.party/member/21/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "hina-hikawa",
+      "display_name": "冰川日菜",
+      "japanese_name": "氷川 日菜",
+      "band": "Pastel＊Palettes",
+      "file": "03-pastel-palettes/hina-hikawa.png",
+      "reference": "https://bandori.party/member/22/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "chisato-shirasagi",
+      "display_name": "白鹭千圣",
+      "japanese_name": "白鷺 千聖",
+      "band": "Pastel＊Palettes",
+      "file": "03-pastel-palettes/chisato-shirasagi.png",
+      "reference": "https://bandori.party/member/23/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "maya-yamato",
+      "display_name": "大和麻弥",
+      "japanese_name": "大和 麻弥",
+      "band": "Pastel＊Palettes",
+      "file": "03-pastel-palettes/maya-yamato.png",
+      "reference": "https://bandori.party/member/24/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "eve-wakamiya",
+      "display_name": "若宫伊芙",
+      "japanese_name": "若宮 イヴ",
+      "band": "Pastel＊Palettes",
+      "file": "03-pastel-palettes/eve-wakamiya.png",
+      "reference": "https://bandori.party/member/25/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "yukina-minato",
+      "display_name": "凑友希那",
+      "japanese_name": "湊 友希那",
+      "band": "Roselia",
+      "file": "04-roselia/yukina-minato.png",
+      "reference": "https://bandori.party/member/26/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "sayo-hikawa",
+      "display_name": "冰川纱夜",
+      "japanese_name": "氷川 紗夜",
+      "band": "Roselia",
+      "file": "04-roselia/sayo-hikawa.png",
+      "reference": "https://bandori.party/member/27/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "lisa-imai",
+      "display_name": "今井莉莎",
+      "japanese_name": "今井 リサ",
+      "band": "Roselia",
+      "file": "04-roselia/lisa-imai.png",
+      "reference": "https://bandori.party/member/28/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "ako-udagawa",
+      "display_name": "宇田川亚子",
+      "japanese_name": "宇田川 あこ",
+      "band": "Roselia",
+      "file": "04-roselia/ako-udagawa.png",
+      "reference": "https://bandori.party/member/29/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "rinko-shirokane",
+      "display_name": "白金燐子",
+      "japanese_name": "白金 燐子",
+      "band": "Roselia",
+      "file": "04-roselia/rinko-shirokane.png",
+      "reference": "https://bandori.party/member/30/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "kokoro-tsurumaki",
+      "display_name": "弦卷心",
+      "japanese_name": "弦巻 こころ",
+      "band": "Hello, Happy World!",
+      "file": "05-hello-happy-world/kokoro-tsurumaki.png",
+      "reference": "https://bandori.party/member/16/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "kaoru-seta",
+      "display_name": "濑田薰",
+      "japanese_name": "瀬田 薫",
+      "band": "Hello, Happy World!",
+      "file": "05-hello-happy-world/kaoru-seta.png",
+      "reference": "https://bandori.party/member/17/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "hagumi-kitazawa",
+      "display_name": "北泽育美",
+      "japanese_name": "北沢 はぐみ",
+      "band": "Hello, Happy World!",
+      "file": "05-hello-happy-world/hagumi-kitazawa.png",
+      "reference": "https://bandori.party/member/18/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "kanon-matsubara",
+      "display_name": "松原花音",
+      "japanese_name": "松原 花音",
+      "band": "Hello, Happy World!",
+      "file": "05-hello-happy-world/kanon-matsubara.png",
+      "reference": "https://bandori.party/member/19/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "michelle",
+      "display_name": "奥泽美咲（米歇尔）",
+      "japanese_name": "ミッシェル",
+      "band": "Hello, Happy World!",
+      "file": "05-hello-happy-world/michelle.png",
+      "reference": "https://bandori.party/member/20/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "mashiro-kurata",
+      "display_name": "仓田真白",
+      "japanese_name": "倉田 ましろ",
+      "band": "Morfonica",
+      "file": "06-morfonica/mashiro-kurata.png",
+      "reference": "https://bandori.party/member/31/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "toko-kirigaya",
+      "display_name": "桐谷透子",
+      "japanese_name": "桐ヶ谷 透子",
+      "band": "Morfonica",
+      "file": "06-morfonica/toko-kirigaya.png",
+      "reference": "https://bandori.party/member/32/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "nanami-hiromachi",
+      "display_name": "广町七深",
+      "japanese_name": "広町 七深",
+      "band": "Morfonica",
+      "file": "06-morfonica/nanami-hiromachi.png",
+      "reference": "https://bandori.party/member/33/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "tsukushi-futaba",
+      "display_name": "二叶筑紫",
+      "japanese_name": "二葉 つくし",
+      "band": "Morfonica",
+      "file": "06-morfonica/tsukushi-futaba.png",
+      "reference": "https://bandori.party/member/34/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "rui-yashio",
+      "display_name": "八潮瑠唯",
+      "japanese_name": "八潮 瑠唯",
+      "band": "Morfonica",
+      "file": "06-morfonica/rui-yashio.png",
+      "reference": "https://bandori.party/member/35/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "rei-wakana",
+      "display_name": "和奏瑞依（LAYER）",
+      "japanese_name": "和奏 レイ",
+      "band": "RAISE A SUILEN",
+      "file": "07-raise-a-suilen/rei-wakana.png",
+      "reference": "https://bestdori.com/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "rokka-asahi",
+      "display_name": "朝日六花（LOCK）",
+      "japanese_name": "朝日 六花",
+      "band": "RAISE A SUILEN",
+      "file": "07-raise-a-suilen/rokka-asahi.png",
+      "reference": "https://bestdori.com/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "masuki-sato",
+      "display_name": "佐藤益木（MASKING）",
+      "japanese_name": "佐藤 ますき",
+      "band": "RAISE A SUILEN",
+      "file": "07-raise-a-suilen/masuki-sato.png",
+      "reference": "https://bestdori.com/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "reona-nyubara",
+      "display_name": "鳰原令王那（PAREO）",
+      "japanese_name": "鳰原 令王那",
+      "band": "RAISE A SUILEN",
+      "file": "07-raise-a-suilen/reona-nyubara.png",
+      "reference": "https://bestdori.com/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "chiyu-tamade",
+      "display_name": "珠手知由（CHU²）",
+      "japanese_name": "珠手 ちゆ",
+      "band": "RAISE A SUILEN",
+      "file": "07-raise-a-suilen/chiyu-tamade.png",
+      "reference": "https://bestdori.com/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "takamatsu-tomori",
+      "display_name": "高松灯",
+      "japanese_name": "高松燈",
+      "band": "MyGO!!!!!",
+      "file": "08-mygo/takamatsu-tomori.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/mygo/takamatsu-tomori/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "chihaya-anon",
+      "display_name": "千早爱音",
+      "japanese_name": "千早愛音",
+      "band": "MyGO!!!!!",
+      "file": "08-mygo/chihaya-anon.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/mygo/chihaya-anon/",
+      "origin": "游戏内既有像素小人"
+    },
+    {
+      "name": "kaname-rana",
+      "display_name": "要乐奈",
+      "japanese_name": "要楽奈",
+      "band": "MyGO!!!!!",
+      "file": "08-mygo/kaname-rana.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/mygo/kaname-rana/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "nagasaki-soyo",
+      "display_name": "长崎爽世",
+      "japanese_name": "長崎そよ",
+      "band": "MyGO!!!!!",
+      "file": "08-mygo/nagasaki-soyo.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/mygo/nagasaki-soyo/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "shiina-taki",
+      "display_name": "椎名立希",
+      "japanese_name": "椎名立希",
+      "band": "MyGO!!!!!",
+      "file": "08-mygo/shiina-taki.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/mygo/shiina-taki/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "misumi-uika",
+      "display_name": "三角初华",
+      "japanese_name": "三角初華",
+      "band": "Ave Mujica",
+      "file": "09-ave-mujica/misumi-uika.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/avemujica/misumi-uika/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "wakaba-mutsumi",
+      "display_name": "若叶睦",
+      "japanese_name": "若葉睦",
+      "band": "Ave Mujica",
+      "file": "09-ave-mujica/wakaba-mutsumi.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/avemujica/wakaba-mutsumi/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "yahata-umiri",
+      "display_name": "八幡海铃",
+      "japanese_name": "八幡海鈴",
+      "band": "Ave Mujica",
+      "file": "09-ave-mujica/yahata-umiri.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/avemujica/yahata-umiri/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "yuutenji-nyamu",
+      "display_name": "祐天寺若麦",
+      "japanese_name": "祐天寺にゃむ",
+      "band": "Ave Mujica",
+      "file": "09-ave-mujica/yuutenji-nyamu.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/avemujica/yutenji-nyamu/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "togawa-sakiko",
+      "display_name": "丰川祥子",
+      "japanese_name": "豊川祥子",
+      "band": "Ave Mujica",
+      "file": "09-ave-mujica/togawa-sakiko.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/avemujica/togawa-sakiko/",
+      "origin": "游戏内既有像素小人"
+    },
+    {
+      "name": "nakamachi-arale",
+      "display_name": "仲町あられ",
+      "japanese_name": "仲町あられ",
+      "band": "夢限大みゅーたいぷ",
+      "file": "10-yumemita/nakamachi-arale.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/yumemita/nakamachi-arale/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "miyanaga-nonoka",
+      "display_name": "宮永ののか",
+      "japanese_name": "宮永ののか",
+      "band": "夢限大みゅーたいぷ",
+      "file": "10-yumemita/miyanaga-nonoka.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/yumemita/miyanaga-nonoka/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "minetsuki-ritsu",
+      "display_name": "峰月律",
+      "japanese_name": "峰月律",
+      "band": "夢限大みゅーたいぷ",
+      "file": "10-yumemita/minetsuki-ritsu.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/yumemita/minetsuki-ritsu/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "fuji-miyako",
+      "display_name": "藤都子",
+      "japanese_name": "藤都子",
+      "band": "夢限大みゅーたいぷ",
+      "file": "10-yumemita/fuji-miyako.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/yumemita/fuji-miyako/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "sengoku-yuno",
+      "display_name": "千石ユノ",
+      "japanese_name": "千石ユノ",
+      "band": "夢限大みゅーたいぷ",
+      "file": "10-yumemita/sengoku-yuno.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/yumemita/sengoku-yuno/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "shiomi-hotaru",
+      "display_name": "汐見蛍",
+      "japanese_name": "汐見蛍",
+      "band": "millsage",
+      "file": "11-millsage/shiomi-hotaru.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/millsage/shiomi-hotaru/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "izawa-natsume",
+      "display_name": "伊沢なつめ",
+      "japanese_name": "伊沢なつめ",
+      "band": "millsage",
+      "file": "11-millsage/izawa-natsume.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/millsage/izawa-natsume/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "kotohira-nagi",
+      "display_name": "琴平凪",
+      "japanese_name": "琴平凪",
+      "band": "millsage",
+      "file": "11-millsage/kotohira-nagi.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/millsage/kotohira-nagi/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "hamasaki-mahoro",
+      "display_name": "浜崎まほろ",
+      "japanese_name": "浜崎まほろ",
+      "band": "millsage",
+      "file": "11-millsage/hamasaki-mahoro.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/millsage/hamasaki-mahoro/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "izumi-houka",
+      "display_name": "和泉朋花",
+      "japanese_name": "和泉朋花",
+      "band": "millsage",
+      "file": "11-millsage/izumi-houka.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/millsage/izumi-houka/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "suga-raika",
+      "display_name": "須賀蕾叶",
+      "japanese_name": "須賀蕾叶",
+      "band": "一家Dumb Rock!",
+      "file": "12-ikka-dumb-rock/suga-raika.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/ikka-dumb-rock/suga-raika/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "mahashi-miku",
+      "display_name": "馬橋心玖",
+      "japanese_name": "馬橋心玖",
+      "band": "一家Dumb Rock!",
+      "file": "12-ikka-dumb-rock/mahashi-miku.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/ikka-dumb-rock/mahashi-miku/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "yakura-yomogi",
+      "display_name": "矢倉蓬咲",
+      "japanese_name": "矢倉蓬咲",
+      "band": "一家Dumb Rock!",
+      "file": "12-ikka-dumb-rock/yakura-yomogi.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/ikka-dumb-rock/yakura-yomogi/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "umezato-chieri",
+      "display_name": "梅里ちえり",
+      "japanese_name": "梅里ちえり",
+      "band": "一家Dumb Rock!",
+      "file": "12-ikka-dumb-rock/umezato-chieri.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/ikka-dumb-rock/umezato-chieri/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "shinomiya-shizuku",
+      "display_name": "四宮寧月",
+      "japanese_name": "四宮寧月",
+      "band": "一家Dumb Rock!",
+      "file": "12-ikka-dumb-rock/shinomiya-shizuku.png",
+      "reference": "https://bang-dream-on.bushimo.jp/character/ikka-dumb-rock/shinomiya-shizuku/",
+      "origin": "本机 ComfyUI"
+    },
+    {
+      "name": "sumita-mana",
+      "display_name": "纯田真奈",
+      "japanese_name": "純田まな",
+      "band": "sumimi",
+      "file": "extras-sumimi/sumita-mana.png",
+      "reference": "https://anime.bang-dream.com/avemujica/character/mana/",
+      "origin": "本机 ComfyUI"
+    }
+  ],
+  "style_revision": "v2",
+  "visual_reference": [
+    "chihaya-anon",
+    "togawa-sakiko"
+  ],
+  "style_contract": "96×96 透明底，80 像素有效高度，脚底线 y=88。以游戏内参考统一人形头身比和外轮廓，保留角色的服装、发色、发饰与乐器。"
+}
