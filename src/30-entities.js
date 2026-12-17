@@ -227,6 +227,7 @@
       dmg -= absorbed;
       Player.hp -= dmg;
       if (dmg > 0) G.Music.breakCombo(run);
+      if (dmg > 0 || absorbed > 0) G.Finale.hurt(run);
       run.waveLost += dmg;
       if (run.riffs) G.Riffs.emit(run,'hurt',{lost:dmg,blocked:absorbed});
 
@@ -314,7 +315,7 @@
         ctx.restore();
       }
       if (run.musicScene) {
-        G.Music.drawBeatRing(ctx,run.musicScene);
+        if (!run.finale) G.Music.drawBeatRing(ctx,run.musicScene);
         if (run.musicScene.grade.letter === 'S') G.Music.drawAura(ctx,run.musicScene);
       }
       G.Acts.draw(ctx,run,pose);
@@ -875,6 +876,7 @@
   }
 
   Zombies.update = function (z, run, dt) {
+    if (run.finale) dt *= G.Finale.timeScale(run, z);
     var def = z.def;
     var p = Player;
     var d = dist(z.x, z.y, p.x, p.y);
@@ -1144,7 +1146,7 @@
         !z.bossLift && !run.kasumiHold && d < z.r + p.r + 3 && z.touchCd <= 0 && !p.dead) {
       z.touchCd = def.touch;
       p.hurt(run, z.dmg);
-      if (p.slideT > 0) return;
+      if (p.slideT > 0 || run.finale?.blink) return;
       var kb = 40;
       World.moveCircle(p, (p.x - z.x) / (d || 1) * kb * dt * 8, (p.y - z.y) / (d || 1) * kb * dt * 8, p.r);
     }
@@ -1414,6 +1416,7 @@
     },
 
     update: function (b, run, dt) {
+      if (run.finale) dt *= G.Finale.timeScale(run, b);
       b.life -= dt;
 
       // 音符轻微追踪最近的目标：既有人设味（琴音追着人跑），

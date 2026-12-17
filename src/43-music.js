@@ -253,6 +253,7 @@
     }
   }
   function tap(r){
+    if(r?.finale)return G.Finale.tap(r);
     const s=r?.musicScene;
     if(!s||G.Player.dead||s.charged||s.hold||r.ended||r.kasumiHold||G.game.paused||!['wave','rest','intro'].includes(r.phase))return;
     const at=position(s)*2,nearest=Math.round(at);
@@ -503,7 +504,8 @@
 
     const player=r.screenPoint(G.Player.x,G.Player.y);
     const n=nextCue(s,position(s));
-    const hint=s.charged||r.finale?.blink?'':n?.hint||(s.feedback?s.verdict:s.total===0?'空格充能':'');
+    if(r.finale)G.Finale.cue(c,r);
+    const hint=s.charged||r.finale?'':n?.hint||(s.feedback?s.verdict:s.total===0?'空格充能':'');
     if(hint){
       // 文字贴着判定圈外侧。靠近下边缘时改到头顶，避开身体。
       const cy=player.y+(beatCenterY-G.Player.holdLift)*G.CFG.ZOOM;
@@ -515,13 +517,18 @@
     if(player.x<500&&player.y<305)c.globalAlpha=.38;
     const gold='#ffda73',fill=s.charged?gold:accent;
     text('R  '+G.Finale.name(r.charId),20,119,16,fill,'left',111);
-    const units=MAX_ENERGY/ENERGY_PER_HIT,cell=220/units;
-    for(let i=0;i<units;i++){
-      const x=140+i*cell;
-      box(x-1,107,cell,12,'rgba(10,8,21,.65)');
-      box(x,108,cell-2,10,i*ENERGY_PER_HIT<s.energy?fill:'rgba(125,117,148,.56)');
+    if(r.finale){
+      const f=r.finale;
+      text(f.count+(f.blink?" 斩":" 奏")+"    ·    "+f.interval.toFixed(2)+" 秒 / 拍",140,119,17,f.ink,"left",278);
+    }else{
+      const units=MAX_ENERGY/ENERGY_PER_HIT,cell=220/units;
+      for(let i=0;i<units;i++){
+        const x=140+i*cell;
+        box(x-1,107,cell,12,'rgba(10,8,21,.65)');
+        box(x,108,cell-2,10,i*ENERGY_PER_HIT<s.energy?fill:'rgba(125,117,148,.56)');
+      }
+      text(s.charged?'就绪':s.energy+'%',424,119,17,fill,'right',62);
     }
-    text(s.charged?'就绪':s.energy+'%',424,119,17,fill,'right',62);
     const reward=s.hitPulse&&s.combo&&!s.chain;
     for(let i=0;i<4;i++){
       const x=20+i*24;

@@ -358,7 +358,7 @@
   /* --------------------------------------------------------- 换人 / 技能 -- */
 
   Run.prototype.swapChar = function () {
-    if (this.finale?.blink || this.kasumiHold) return;
+    if (this.finale || this.kasumiHold) return;
     if (this.swapCd > 0) { G.Sfx.deny(); G.el.ui.toast('换人冷却中（' + this.swapCd.toFixed(1) + 's）'); return; }
     var previous = this.char();
     this.charId = this.charId === 'anon' ? 'sakiko' : 'anon';
@@ -814,6 +814,7 @@
   };
 
   Run.prototype.endWave = function () {
+    if (this.finale) G.Finale.finish(this);
     G.Riffs.emit(this,'clear',this.wave);
     var W = G.WAVES;
     // 波次奖励
@@ -959,6 +960,7 @@
   Run.prototype.beginKasumiHold = function (owner) {
     if (this.finale?.blink || this.kasumiHold || Player.dead) return false;
     var def = owner.def;
+    G.Finale.hurt(this);
     this.kasumiHold = { owner: owner, ticks: def.grabTicks, timer: def.grabInterval,
       damage: this.hp * 0.5 / def.grabTicks, offset: Player.x >= owner.x ? 15 : -15 };
     Player.vx = Player.vy = 0;
@@ -1201,8 +1203,9 @@
     var ty = Player.y + lookY * CFG.CAMERA_LOOK + Player.vy * 0.075 - CFG.VH / 2;
     tx = clamp(tx, 0, CFG.ARENA_W - CFG.VW);
     ty = clamp(ty, 0, CFG.ARENA_H - CFG.VH);
-    this.cam.x = G.lerp(this.cam.x, tx, clamp(dt * 7, 0, 1));
-    this.cam.y = G.lerp(this.cam.y, ty, clamp(dt * 7, 0, 1));
+    var follow = this.finale?.blink ? 1 : clamp(dt * 7, 0, 1);
+    this.cam.x = G.lerp(this.cam.x, tx, follow);
+    this.cam.y = G.lerp(this.cam.y, ty, follow);
   };
 
   Run.prototype.toastMsg = function (msg, color) {
@@ -1268,10 +1271,11 @@
       if (view.contains(bullet.x, bullet.y, margin)) Bullets.draw(ctx, bullet, this);
     }
     Fx2.drawArcs(ctx, view);
-    if (this.finale) G.Finale.draw(ctx, this);
+    if (this.finale && !this.finale.blink) G.Finale.draw(ctx, this);
     Fx2.drawParts(ctx, view);
     Fx2.drawFloats(ctx, view);
     this.drawWalls(ctx, camX, camY);
+    if (this.finale?.blink) G.Finale.draw(ctx, this);
 
     ctx.restore();
 

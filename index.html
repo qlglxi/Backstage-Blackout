@@ -167,7 +167,7 @@
       <label><input type="checkbox" id="music-enabled"> 开启声音</label>
       <button id="music-close">返回　Esc</button>
     </header>
-    <p id="music-rule">普攻、滑步、Q 和 E 合拍提升评级，掉血重置。双圈重合按空格，踩中 20 次可按 R 释放终演，掉血保留能量。</p>
+    <p id="music-rule">普攻、滑步、Q 和 E 合拍提升评级，掉血重置。空格踩满 20 次按 R，倒数 3 秒后合圈按空格续拍，越接越快。</p>
     <div id="music-ranks" aria-label="合拍伤害加成"></div>
     <div class="music-columns">
       <section>
@@ -215,29 +215,29 @@
        而且 file:// 下异常详情被跨源屏蔽，页面上只会写一句没用的 "Script error."。
        **每次改完 src/*.js 就把这串日期改一下**（20261013b → 20261014 之类），浏览器就会重新读文件。
        真遇到报错时跑 `node dev/diagnose.js --ui`：它换用 http + CDP，能给出真实堆栈。 -->
-  <script src="src/00-core.js?v=20261217g"></script>
-  <script src="src/05-player-pixels.js?v=20261217g"></script>
-  <script src="src/06-guard-pixels.js?v=20261217g"></script>
-  <script src="src/07-boss-catalog.js?v=20261217g"></script>
-  <script src="src/10-sprites.js?v=20261217g"></script>
-  <script src="src/20-data.js?v=20261217g"></script>
-  <script src="src/30-entities.js?v=20261217g"></script>
-  <script src="src/31-performance.js?v=20261217g"></script>
-  <script src="src/32-character-bosses.js?v=20261217g"></script>
-  <script src="src/35-live-cards.js?v=20261217g"></script>
-  <script src="src/40-run.js?v=20261217g"></script>
-  <script src="src/42-encore.js?v=20261217g"></script>
-  <script src="src/43-chart.js?v=20261217g"></script>
-  <script src="src/43-music.js?v=20261217g"></script>
-  <script src="src/44-finale.js?v=20261217g"></script>
-  <script src="src/50-ui.js?v=20261217g"></script>
-  <script src="src/55-boss-studio.js?v=20261217g"></script>
-  <script src="src/56-upgrades.js?v=20261217g"></script>
-  <script src="src/57-decks.js?v=20261217g"></script>
-  <script src="src/58-pools.js?v=20261217g"></script>
-  <script src="src/59-deck-ui.js?v=20261217g"></script>
+  <script src="src/00-core.js?v=20261217h"></script>
+  <script src="src/05-player-pixels.js?v=20261217h"></script>
+  <script src="src/06-guard-pixels.js?v=20261217h"></script>
+  <script src="src/07-boss-catalog.js?v=20261217h"></script>
+  <script src="src/10-sprites.js?v=20261217h"></script>
+  <script src="src/20-data.js?v=20261217h"></script>
+  <script src="src/30-entities.js?v=20261217h"></script>
+  <script src="src/31-performance.js?v=20261217h"></script>
+  <script src="src/32-character-bosses.js?v=20261217h"></script>
+  <script src="src/35-live-cards.js?v=20261217h"></script>
+  <script src="src/40-run.js?v=20261217h"></script>
+  <script src="src/42-encore.js?v=20261217h"></script>
+  <script src="src/43-chart.js?v=20261217h"></script>
+  <script src="src/43-music.js?v=20261217h"></script>
+  <script src="src/44-finale.js?v=20261217h"></script>
+  <script src="src/50-ui.js?v=20261217h"></script>
+  <script src="src/55-boss-studio.js?v=20261217h"></script>
+  <script src="src/56-upgrades.js?v=20261217h"></script>
+  <script src="src/57-decks.js?v=20261217h"></script>
+  <script src="src/58-pools.js?v=20261217h"></script>
+  <script src="src/59-deck-ui.js?v=20261217h"></script>
   <script src="assets/local-set.js?v=20261216c"></script>
-  <script src="src/60-music-room.js?v=20261217g"></script>
-  <script src="src/90-main.js?v=20261217g"></script>
+  <script src="src/60-music-room.js?v=20261217h"></script>
+  <script src="src/90-main.js?v=20261217h"></script>
 </body>
 </html>

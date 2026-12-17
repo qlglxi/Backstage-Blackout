@@ -223,7 +223,7 @@
   function showMode(){
     const manual=G.Save.data.setlist.manual===true;
     $('manual').checked=manual;
-    $('rule').textContent='普攻、滑步、Q 和 E 合拍提升评级，掉血重置。双圈重合按空格，踩中 20 次可按 R 释放终演，掉血保留能量。'
+    $('rule').textContent='普攻、滑步、Q 和 E 合拍提升评级，掉血重置。空格踩满 20 次按 R，倒数 3 秒后合圈按空格续拍，越接越快。'
       +(manual?'金圈需长按，青圈逐次按下。':'长音按起点即可。')+'PERFECT ±60 ms · GOOD ±120 ms。';
   }
   function mount(){
