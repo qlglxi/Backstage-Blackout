@@ -11,7 +11,7 @@ if (Test-Path -LiteralPath $archivePath) { throw "Archive already exists: $archi
 
 $assetRoot = Join-Path $projectRoot 'assets/boss-candidates-20261207-v2'
 $files = @(
-  Get-Item -LiteralPath (Join-Path $projectRoot 'index.html'), (Join-Path $projectRoot 'styles.css'), (Join-Path $projectRoot 'README.md'), (Join-Path $projectRoot 'docs/guide.md')
+  Get-Item -LiteralPath (Join-Path $projectRoot 'index.html'), (Join-Path $projectRoot 'styles.css'), (Join-Path $projectRoot 'README.md'), (Join-Path $projectRoot 'docs/guide.md'), (Join-Path $projectRoot 'CHANGELOG.md')
   Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src') -Filter '*.js' -File
   Get-Item -LiteralPath (Join-Path $projectRoot 'src/upgrades.css')
   Get-ChildItem -LiteralPath (Join-Path $projectRoot 'dev') -Filter '*.js' -File

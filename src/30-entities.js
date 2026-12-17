@@ -82,7 +82,7 @@
     },
 
     startSlide: function (run) {
-      if (Player.dead || G.game.paused || run.ended || run.kasumiHold || Player.slideCd > 0) return false;
+      if (Player.dead || G.game.paused || run.ended || run.finale?.blink || run.kasumiHold || Player.slideCd > 0) return false;
       if (run.phase !== 'wave' && run.phase !== 'intro' && run.phase !== 'rest') return false;
       var axis = G.Input.axis();
       if (axis.len > 0) {
@@ -97,6 +97,7 @@
       }
       Player.slideT = SLIDE_DURATION;
       Player.slideCd = 2.2 * (run.stats.slideCdMul || 1);
+      G.Music.action(run);
       Player.slideRewarded = false;
       Player.vx = Player.vy = 0;
       Player.face(Player.slideX, Player.slideY);
@@ -145,7 +146,7 @@
       }
       var ax = G.Input.axis();
       var char = run.char();
-      var spd = char.speed * run.stats.speedMul * G.Riffs.factor(run,'speed');
+      var spd = char.speed * run.stats.speedMul * G.Riffs.factor(run,'speed') * (run.musicScene?.grade.moveSpeed || 1);
       var targetVx = ax.x * spd, targetVy = ax.y * spd;
       var accel = 16;   // 加减速系数，给一点点惯性，手感不至于太"硬"
       Player.vx = G.lerp(Player.vx, targetVx, clamp(accel * dt, 0, 1));
@@ -188,7 +189,7 @@
 
     /** 受到伤害：先扣护盾，再扣血 */
     hurt: function (run, amount) {
-      if (Player.dead || run.kasumiHold) return 0;
+      if (Player.dead || run.kasumiHold || run.finale?.blink) return 0;
       if (Player.god) return 0;              // 调试/自检用的无敌开关
       if (Player.hurtCd > 0) return 0;
       if (amount > 0 && Player.avoidHit(run)) return 0;
@@ -225,14 +226,10 @@
       }
       dmg -= absorbed;
       Player.hp -= dmg;
+      if (dmg > 0) G.Music.breakCombo(run);
       run.waveLost += dmg;
       if (run.riffs) G.Riffs.emit(run,'hurt',{lost:dmg,blocked:absorbed});
-      // 「节奏积累」：真的掉血才清零（被护盾整个挡住不算"被打断"）
-      if (dmg > 0 && run.stats.groove && run.grooveStacks > 0) {
-        run.grooveStacks = 0;
-        run.grooveHits = 0;
-        G.Fx2.float(Player.x, Player.y - 46, '节奏断了', C.bad, 0.8);
-      }
+
       Player.flash = 0.22;
       fx.addShake(3.4);
       fx.addFlash(0.16, '#ff5050');
@@ -295,6 +292,7 @@
     /** 绘制动作、武器和技能提示，脚底始终沿用实体锚点。 */
     draw: function (ctx, run) {
       var char = run.char();
+      if (run.finale?.blink) return;
       var pose = Player.pose(run);
 
       ctx.save();
@@ -314,6 +312,10 @@
         ctx.fillRect(-35, 0, 26, 1.5);
         ctx.fillRect(-22, 4, 14, 1);
         ctx.restore();
+      }
+      if (run.musicScene) {
+        G.Music.drawBeatRing(ctx,run.musicScene);
+        if (run.musicScene.grade.letter === 'S') G.Music.drawAura(ctx,run.musicScene);
       }
       G.Acts.draw(ctx,run,pose);
 
@@ -1114,7 +1116,7 @@
         G.Sfx.boss();
         fx.addShake(3);
       }
-      if (d < def.pullR && !run.kasumiHold && Player.slideT <= 0) {
+      if (d < def.pullR && !run.finale?.blink && !run.kasumiHold && Player.slideT <= 0) {
         var pa3 = G.angleTo(p.x, p.y, z.x, z.y);
         var pull = def.pullPow * (1 - d / def.pullR) * dt;
         World.moveCircle(p, Math.cos(pa3) * pull, Math.sin(pa3) * pull, p.r);
@@ -1203,10 +1205,11 @@
 
   Zombies.damage = function (z, amount, run, showNum, source) {
     if (z.dead) return 0;
-    if (z.def.ai === 'kasumi' && showNum !== false && amount > 0 && tryKasumiDodge(z)) return 0;
-    var crit = Math.random() < run.stats.crit;
+    var finale = source === 'finale';
+    if (!finale && z.def.ai === 'kasumi' && showNum !== false && amount > 0 && tryKasumiDodge(z)) return 0;
+    var crit = !finale && Math.random() < run.stats.crit;
     var dmg = amount * (crit ? run.stats.critMul : 1);
-    var direct = showNum !== false;
+    var direct = showNum !== false && !finale;
     // 只对直接命中结算一次节拍倍率，避免连锁伤害再乘一遍。
     if (direct && run.musicScene) dmg *= run.musicScene.grade.mul;
     if (z.isBoss && run.stats.bossDmg) dmg *= 1 + run.stats.bossDmg;
@@ -1235,17 +1238,17 @@
     }
     z.flash = 0.16;
     // 「爆音」：命中即点燃（跳伤在 Zombies.update 里按层数结算，这里只负责续时长）
-    if (source !== 'burn' && run.stats.burn) {
+    if (!finale && source !== 'burn' && run.stats.burn) {
       var bl = run.stats.burn;
       z.burnT = Math.max(z.burnT, 1.1 + 0.6 * (bl - 1));
     }
     // 「引燃」：命中被减速的敌人必定点燃（跟「休止符」联动；每层再延长 50% 燃烧）
-    if (source !== 'burn' && run.stats.ignite && z.slow > 0) {
+    if (!finale && source !== 'burn' && run.stats.ignite && z.slow > 0) {
       var burnLen = 1.1 + 0.6 * ((run.stats.burn || 1) - 1);
       z.burnT = Math.max(z.burnT, burnLen * (1 + 0.5 * (run.stats.ignite - 1)));
     }
     // 「定音鼓」：命中有概率定身（BOSS 免疫，不然能把 BOSS 定在原地白打）
-    if (source !== 'burn' && run.stats.stun && !z.isBoss && Math.random() < 0.22) {
+    if (!finale && source !== 'burn' && run.stats.stun && !z.isBoss && Math.random() < 0.22) {
       z.stunT = Math.max(z.stunT, 0.6 * run.stats.stun);
     }
     if (showNum !== false) {
@@ -1280,7 +1283,7 @@
     if (z.hp <= 0) Zombies.kill(z, run);
 
     /* 链式效果统一放在"本体结算完"之后，并共用防重入闸 */
-    if (source !== 'burn' && !_chainGuard && ((crit && run.stats.critBlast) || run.stats.chain)) {
+    if (!finale && source !== 'burn' && !_chainGuard && ((crit && run.stats.critBlast) || run.stats.chain)) {
       _chainGuard = true;
       // 「爆裂和弦」：暴击炸一圈
       if (crit && run.stats.critBlast) {

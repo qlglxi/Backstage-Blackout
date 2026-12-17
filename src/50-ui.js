@@ -403,7 +403,7 @@
         156 + x, 328, { size: 12, color: C.text, mono: true });
       txt(ctx, '移速 ' + ch.speed + ' · 射程 ' + ch.range + ' · 暴击 ' + Math.round(ch.crit * 100) + '%',
         156 + x, 348, { size: 12, color: C.text, mono: true });
-      txt(ctx, '演出技 R  ·  ' + ch.stageSkill.name, x + 156, 378, { size: 13, color: ch.color });
+      txt(ctx, 'E  ' + ch.stageSkill.name + '    R  ' + G.Finale.name(ch.id), x + 156, 378, { size: 13, color: ch.color });
       wrapText(ctx, ch.stageSkill.tip, x + 156, 397, 250, 15, { size: 12, color: C.dim });
     }
 
@@ -433,9 +433,9 @@
       ['鼠标', '瞄准'],
       ['鼠标左键（可长按）', '三拍连击，滑步后 1 秒内可直接接第三拍'],
       ['Shift', '朝移动方向滑步，原地时朝准星滑步。'],
-      ['空格', '菱形点按，金条按住，青色数字依次连点'],
+      ['空格', '双圈重合时按下，命中一次为 R 充能 5%，漏拍不扣'],
       ['Q', '技能（爱音回旋斩 / 祥子音符风暴）'],
-      ['R', '演出技（爱音吉他三连切 / 祥子键盘回声阵）'],
+      ['E  /  R', 'E 演出技  ·  R 终演技（绯弦瞬闪 / 星穹返奏）'],
       ['Tab', '换人（冷却 6 秒，换人时回复少量生命或获得护盾）'],
       ['P / Esc', '暂停'],
       ['M', '切换音效与音乐']
@@ -470,7 +470,10 @@
       '丰川家的保镖分批封锁出口。每波后休整 2.5 秒，每 5 波迎战 Boss。',
       '自动吸收经验球，走近拾取金币。升级时从三张强化卡中选一张。',
       '中场用金币买补给，星星金币留到主菜单的永久强化商店。',
-      '按 N 选音乐场景。长条按到尾端，连点每颗按一次，四连触发奖励。'
+      '普攻、滑步、Q 和 E 合拍 4 次触发场景奖励，掉血重置评级。',
+      '战斗合拍 16 次升至 S，攻速 +30%、移速 +20%。',
+      '空格踩中 20 次，按 R 消耗全部能量。掉血和换人保留能量。',
+      '爱音闪斩 50 米内所有敌人，祥子扩散两次后收回重击。'
     ]);
 
     beginHit();
@@ -762,13 +765,15 @@
 
     var stageX = tx0 + tw + 10, stageW = 88;
     var stageReady = run.stageSkillCd <= 0 && !run.stageCast;
+    var stageColor = ch.color;
     panel(ctx, stageX, sy, stageW, sh, {
       fill: stageReady ? 'rgba(40,34,60,0.9)' : 'rgba(18,16,28,0.85)',
-      border: stageReady ? ch.color : C.line
+      border: stageReady ? stageColor : C.line
     });
-    txt(ctx, 'R', stageX + stageW / 2, sy + 19, { size: 14, align: 'center', weight: 'bold', color: C.white, mono: true });
-    txt(ctx, ch.stageSkill.name, stageX + stageW / 2, sy + 34, {
-      size: 11, align: 'center', color: stageReady ? ch.color : C.dim
+    txt(ctx, 'E', stageX + stageW / 2, sy + 19, { size: 14, align: 'center', weight: 'bold', color: C.white, mono: true });
+    var stageName = ch.stageSkill.name;
+    txt(ctx, stageName, stageX + stageW / 2, sy + 34, {
+      size: 11, align: 'center', color: stageReady ? stageColor : C.dim
     });
     txt(ctx, run.stageCast ? '剩余 ' + run.stageCast.remaining + ' 拍' : (stageReady ? '就绪' : run.stageSkillCd.toFixed(1) + 's'),
       stageX + stageW / 2, sy + 48, { size: 10, align: 'center', color: stageReady ? C.white : C.dim });
@@ -859,10 +864,6 @@
       var tw2 = ctx.measureText(run.caption.text).width + 54;
       var px = clamp(W / 2 - tw2 / 2, 12, W - tw2 - 12);
       var py = H - 96;
-      if (run.musicScene) {
-        px = W - tw2 - 24;
-        py = H - 230;
-      }
       panel(ctx, px, py, tw2, 38, { fill: 'rgba(10,8,18,0.88)', border: who.color });
       G.Sprites.draw(ctx, who.id, px + 20, py + 30, 1, 0, { size: 26 });
       txt(ctx, run.caption.text, px + 38, py + 24, { size: 13, color: C.text });
@@ -900,9 +901,10 @@
       txt(ctx, '追光圈内停留 1.2 秒 · 已点亮 ' + encore.spots + ' 次', 167, H - 55,
         { size: 14, align: 'center', color: C.gold });
     } else if (run.time < 12 && run.wave <= 1) {
-      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · R 演出技 · Tab 换人 · Shift 滑步', run.musicScene?'空格踩拍 · 金条长按 · 数字连点':'捡经验和金币，升级选强化卡'];
+      var beatTip = run.musicScene?.config.manual ? '空格充能 · 金圈长按 · 满能按 R' : '双圈重合按空格充能 · 满能按 R';
+      var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · E 演出技 · Tab 换人 · Shift 滑步', run.musicScene?beatTip:'捡经验和金币，升级选强化卡'];
       for (var ti = 0; ti < tips.length; ti++) {
-        txt(ctx, tips[ti], run.musicScene ? 210 : W / 2, H - (run.musicScene ? 260 : 195) + ti * 18, {
+        txt(ctx, tips[ti], run.musicScene ? 210 : W / 2, H - (run.musicScene ? 116 : 195) + ti * 18, {
           size: 12, align: 'center', color: C.dim, shadow: true
         });
       }
@@ -1570,8 +1572,8 @@
     ];
     if (run.musicScene) {
       var music = run.musicScene;
-      rows.push(['最高节拍连击',music.best+'  COMBO   '+G.Music.rank(music.best).letter]);
-      rows.push(['长按完成 / 连点命中',music.holds+' / '+music.rapid]);
+      rows.push(['最高战斗合拍',music.best+' 次   '+G.Music.rank(music.best).letter]);
+      rows.push(['空格踩拍',music.total+' 次']);
       rows.push(['场景卡触发',music.rewards+' 次']);
     }
     var pw = 460, px = W / 2 - pw / 2, py = 170;
@@ -1650,7 +1652,7 @@
       ui.toastT -= 1 / 60;
       ctx.save();
       ctx.globalAlpha = clamp(ui.toastT / 0.4, 0, 1);
-      var tw = 220, toastY = CFG.VIEW_H - (run && run.musicScene ? 198 : 150);
+      var tw = 220, toastY = CFG.VIEW_H - 150;
       panel(ctx, CFG.VIEW_W / 2 - tw / 2, toastY, tw, 30, { fill: 'rgba(10,8,18,0.9)', border: C.purple });
       txt(ctx, ui.toastText, CFG.VIEW_W / 2, toastY + 20, { size: 13, align: 'center', color: C.text });
       ctx.restore();

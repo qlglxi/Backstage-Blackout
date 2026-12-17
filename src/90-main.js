@@ -330,7 +330,8 @@
 
     // 换人（暂停与选卡时不响应）
     if (!halted && run && G.Input.wasPressed('tab')) run.swapChar();
-    if (!halted && run && G.Input.wasPressed('r')) run.castStageSkill();
+    if (!halted && run && G.Input.wasPressed('e')) run.castStageSkill();
+    if (!halted && run && !document.hidden && G.Input.wasPressed('r')) G.Finale.cast(run);
     if (!halted && run && G.Input.wasPressed('shift')) G.Player.startSlide(run);
     if (!halted && run && (G.Input.wasPressed('q') || G.Input.wasPressed('j'))) run.castSkill();
 

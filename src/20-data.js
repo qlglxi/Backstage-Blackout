@@ -659,27 +659,27 @@
     },
     {
       id: 'clickTrack', name: '返听节拍', icon: 'haste', rarity: 'common', max: 3, weight: 50,
-      desc: '演出技（R）冷却每层缩短 12%。',
+      desc: '演出技（E）冷却每层缩短 12%。',
       apply: function (r) { r.stats.stageCdMul *= 0.88; }
     },
     {
       id: 'stageMix', name: '主扩增益', icon: 'note', rarity: 'common', max: 3, weight: 48,
-      desc: '演出技（R）的伤害每层 +18%。',
+      desc: '演出技（E）的伤害每层 +18%。',
       apply: function (r) { r.stats.stageDamage += 0.18; }
     },
     {
       id: 'extraBar', name: '多一小节', icon: 'multi', rarity: 'epic', max: 2, weight: 18,
-      desc: '演出技（R）每层多响一拍。',
+      desc: '演出技（E）每层多响一拍。',
       apply: function (r) { r.stats.extraStageBeats++; }
     },
     {
       id: 'handoff', name: '交棒接奏', icon: 'swap', rarity: 'rare', max: 3, weight: 36,
-      desc: '成功换人时，演出技（R）的剩余冷却每层减少 1.4 秒。',
+      desc: '成功换人时，演出技（E）的剩余冷却每层减少 1.4 秒。',
       apply: function (r) { r.stats.stageSwapRefund += 1.4; }
     },
     {
       id: 'soundCheck', name: '开场试音', icon: 'shield', rarity: 'rare', max: 3, weight: 35,
-      desc: '释放演出技（R）时每层补 10 点护盾，最多补至 100 点。',
+      desc: '释放演出技（E）时每层补 10 点护盾，最多补至 100 点。',
       apply: function (r) { r.stats.stageShield += 10; }
     },
     {
@@ -696,7 +696,7 @@
     },
     {
       id: 'closingChord', name: '收拍合声', icon: 'heart', rarity: 'rare', max: 2, weight: 28,
-      desc: '演出技（R）最后一拍命中敌人时，每层回复 4 点体力。',
+      desc: '演出技（E）最后一拍命中敌人时，每层回复 4 点体力。',
       apply: function (r) { r.stats.stageFinalHeal += 4; }
     },
     {
@@ -711,7 +711,7 @@
     },
     {
       id: 'slideEncore', name: '踩拍回奏', icon: 'haste', rarity: 'rare', max: 2, weight: 28,
-      desc: '精准滑步时，演出技（R）的剩余冷却每层减少 1.5 秒。',
+      desc: '精准滑步时，演出技（E）的剩余冷却每层减少 1.5 秒。',
       apply: function (r) { r.stats.slideEncore = (r.stats.slideEncore || 0) + 1.5; }
     }
   ];

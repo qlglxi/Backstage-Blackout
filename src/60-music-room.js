@@ -198,7 +198,7 @@
     $('side').style.setProperty('--ink',c.color);
     $('title').textContent=c.name;
     $('kind').textContent=(c.boss?'BOSS':'LIVE')+'  /  '+c.bpm+' BPM';
-    $('effect').textContent='连续命中 4 次　'+c.effect;
+    $('effect').textContent='战斗合拍 4 次　'+c.effect;
     $('source').textContent=(c.audio?'本地曲目　':'内置原创曲　')+c.title;
     const source=personal[slot];
     $('recommend').textContent=source?(c.title===source.title?
@@ -220,6 +220,12 @@
     $('vol').textContent=opts.volume+'%';
     $('ms').textContent=opts.offset+' ms';
   }
+  function showMode(){
+    const manual=G.Save.data.setlist.manual===true;
+    $('manual').checked=manual;
+    $('rule').textContent='普攻、滑步、Q 和 E 合拍提升评级，掉血重置。双圈重合按空格，踩中 20 次可按 R 释放终演，掉血保留能量。'
+      +(manual?'金圈需长按，青圈逐次按下。':'长音按起点即可。')+'PERFECT ±60 ms · GOOD ±120 ms。';
+  }
   function mount(){
     ready=true;
     for(const grade of M.ranks){
@@ -234,6 +240,10 @@
     root.addEventListener('close',stopPreview);
     $('preview').onclick=play;
     $('enabled').onchange=()=>enable($('enabled').checked);
+    $('manual').onchange=()=>{
+      G.Save.data.setlist.manual=$('manual').checked;
+      G.Save.save();showMode();
+    };
     $('first').onclick=()=>{
       G.Save.data.setlist.first=Math.floor(slot/2);
       G.Save.save();renderList();details();status('已调整首组，后续组按编号轮换。');
@@ -290,7 +300,7 @@
     if(!ready)mount();
     G.Input.clear();slot=2*G.Save.data.setlist.first;
     $('enabled').checked=G.Sfx.enabled;
-    sliders();renderList();details();status('支持 MP3、WAV、FLAC、OGG。导入的音频仅保存在本机浏览器。');
+    showMode();sliders();renderList();details();status('支持 MP3、WAV、FLAC、OGG。导入的音频仅保存在本机浏览器。');
     root.showModal();root.scrollTop=0;
   }
   G.MusicRoom={restore,open,detect,isOpen:()=>!!root?.open};

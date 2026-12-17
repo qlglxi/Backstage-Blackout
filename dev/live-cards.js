@@ -144,7 +144,9 @@ test('实战路径包括普通攻击、命中和击倒，追加音符不触发�
   const r=start();
   for(const id of ['back','debut','tri'])get(id).apply(r);
   r.stats.crit=0;r.hp=30;
+  r.musicScene.time=.25; // 在两拍之间出手，单独验证卡牌倍率。
   r.playerAttack();
+  assert.equal(r.musicScene.combo,0);
   assert.ok(B.list.some(b=>b.kind==='riff'));
   const z=Z.spawn(G.ENEMIES.walker,P.x+30,P.y,1);
   z.hp=z.hpMax=26;

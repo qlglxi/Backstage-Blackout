@@ -249,7 +249,7 @@
         customDeck: [],
         activePool: 'all',
         cardPools: [],
-        setlist: { first:0, volume:72, offset:0 },
+        setlist: { first:0, volume:72, offset:0, manual:false },
         pref: { sound: true, shake: true, scanline: false }
       };
     },

@@ -379,41 +379,41 @@
   });
 
   group('stage','star');
-  card('speedMix','倍速排练',0,'R 演出技首拍立即生效，后续拍间隔缩短 30%。',(r,c)=>{c.after=0;c.interval*=0.7;});
-  card('adlib','自由延拍',1,'若换人已就绪，R 演出技额外两拍，代价是换人进入 3 秒冷却。',(r,c)=>{if(r.swapCd<=0){c.remaining+=2;r.swapCd=3;}});
-  card('soloStage','独奏聚焦',0,'发动 R 时若演奏范围内只有一个敌人，本次演出伤害提高 65%。',(r,c)=>{if(foes(c,c.range).length===1)c.damage*=1.65;});
-  card('spot','追光移台',2,'施放 R 后，每拍的中心都会追随最近敌人移动，单拍最多移动 45。',(r,c)=>{c.track=true;});
-  card('opening','清障开场',0,'R 开场时清除演奏范围内的敌弹，每枚让本次演奏范围增加 5，最多增加 40。',(r,c)=>{c.range+=5*Math.min(8,erase(c,c.range));});
-  card('doubleRing','环场扩音',1,'爱音的 R 改为全圆，祥子的 R 范围扩大 50%，每拍伤害降低 12%。',(r,c)=>{
+  card('speedMix','倍速排练',0,'E 演出技首拍立即生效，后续拍间隔缩短 30%。',(r,c)=>{c.after=0;c.interval*=0.7;});
+  card('adlib','自由延拍',1,'若换人已就绪，E 演出技额外两拍，代价是换人进入 3 秒冷却。',(r,c)=>{if(r.swapCd<=0){c.remaining+=2;r.swapCd=3;}});
+  card('soloStage','独奏聚焦',0,'发动 E 时若演奏范围内只有一个敌人，本次演出伤害提高 65%。',(r,c)=>{if(foes(c,c.range).length===1)c.damage*=1.65;});
+  card('spot','追光移台',2,'施放 E 后，每拍的中心都会追随最近敌人移动，单拍最多移动 45。',(r,c)=>{c.track=true;});
+  card('opening','清障开场',0,'E 开场时清除演奏范围内的敌弹，每枚让本次演奏范围增加 5，最多增加 40。',(r,c)=>{c.range+=5*Math.min(8,erase(c,c.range));});
+  card('doubleRing','环场扩音',1,'爱音的 E 改为全圆，祥子的 E 范围扩大 50%，每拍伤害降低 12%。',(r,c)=>{
     if(c.direction){c.direction=false;c.arc=tau;}else c.range*=1.5;c.damage*=0.88;
   });
-  card('overdrive','过载主扩',2,'R 消耗最多 25 点护盾，每点给每拍增加 1.5 基础伤害。',(r,c)=>{
+  card('overdrive','过载主扩',2,'E 消耗最多 25 点护盾，每点给每拍增加 1.5 基础伤害。',(r,c)=>{
     const n=Math.min(25,r.shield);r.shield-=n;c.damage+=1.5*n;
   });
-  card('warmup','热场支援',0,'R 开场时给范围内每个敌人附加 1.5 秒燃烧，生命最低者额外受 40 点伤害。',(r,c)=>{
+  card('warmup','热场支援',0,'E 开场时给范围内每个敌人附加 1.5 秒燃烧，生命最低者额外受 40 点伤害。',(r,c)=>{
     const list=foes(c,c.range).sort((a,b)=>a.hp-b.hp);list.forEach(z=>fire(z,1.5));damage(r,list[0],40);
   });
   group('beat','note');
-  card('ramp','层层递进',1,'R 从第二拍开始，每一拍比前一拍多 20% 伤害。',(r,c)=>{if(c.beat>1)c.damage*=1.2;});
-  card('expand','舞台延伸',0,'R 每拍结束前扩大 14 距离，直到本次演奏结束。',(r,c)=>{c.range+=14;});
-  card('spinStage','环绕声场',1,'R 每拍转向最近敌人并朝它发出一枚 30 伤害的穿透音符。',(r,c)=>{
+  card('ramp','层层递进',1,'E 从第二拍开始，每一拍比前一拍多 20% 伤害。',(r,c)=>{if(c.beat>1)c.damage*=1.2;});
+  card('expand','舞台延伸',0,'E 每拍结束前扩大 14 距离，直到本次演奏结束。',(r,c)=>{c.range+=14;});
+  card('spinStage','环绕声场',1,'E 每拍转向最近敌人并朝它发出一枚 30 伤害的穿透音符。',(r,c)=>{
     const z=nearest(c,c.range+75);if(z){c.angle=angle(c,z);snipe(r,c,z,30);}
   });
-  card('clash','强弱对答',1,'R 的奇数拍牵引附近普通敌人，偶数拍推开并减速 1.2 秒。',(r,c)=>{
+  card('clash','强弱对答',1,'E 的奇数拍牵引附近普通敌人，偶数拍推开并减速 1.2 秒。',(r,c)=>{
     for(const z of foes(c,c.range+20)){
       if(c.beat%2)push(c,z,-Math.min(28,gap(c,z)));else{push(c,z,20);slow(z,1.2);}
     }
   },'crowd');
-  card('lastBar','终拍拆分',2,'R 最后一拍向八方发出穿透音符，伤害为当前每拍伤害的 80%。',(r,c)=>{
+  card('lastBar','终拍拆分',2,'E 最后一拍向八方发出穿透音符，伤害为当前每拍伤害的 80%。',(r,c)=>{
     if(!c.remaining)fan(r,c,c.angle,8,tau/8,c.damage*0.8/r.stats.dmgMul,2);
   });
-  card('downBeat','第一拍重音',1,'R 首拍额外对范围内所有敌人造成其当前生命 8% 的伤害，单体上限 90。',(r,c)=>{
+  card('downBeat','第一拍重音',1,'E 首拍额外对范围内所有敌人造成其当前生命 8% 的伤害，单体上限 90。',(r,c)=>{
     if(c.beat===1)for(const z of foes(c,c.range))damage(r,z,Math.min(90,z.hp*0.08));
   });
-  card('stay','驻场回馈',0,'每次 R 响起时，玩家在演出中心 45 内就补 4 护盾；在圈外则回复 2 生命。',(r,c)=>gap(P,c)<=45?ward(r,4):heal(r,2));
-  card('bounce','空拍回收',0,'R 任一拍范围内没有敌人，返还 1.2 秒演出技冷却。',(r,c)=>{if(!foes(c,c.range).length)refund(r,'stageSkillCd',1.2);});
-  card('transition','换手尾奏',2,'R 演奏期间换人，剩余每拍均以新角色为中心额外释放 35 伤害音波。',(r,c)=>{if(r.charId!==c.performer)pulse(r,P,80,35);});
-  card('trailMix','残响延伸',1,'R 终拍后留下半径 70 的残响，接下来 2 秒内每半秒造成 12 点伤害。',(r,c)=>{
+  card('stay','驻场回馈',0,'每次 E 响起时，玩家在演出中心 45 内就补 4 护盾；在圈外则回复 2 生命。',(r,c)=>gap(P,c)<=45?ward(r,4):heal(r,2));
+  card('bounce','空拍回收',0,'E 任一拍范围内没有敌人，返还 1.2 秒演出技冷却。',(r,c)=>{if(!foes(c,c.range).length)refund(r,'stageSkillCd',1.2);});
+  card('transition','换手尾奏',2,'E 演奏期间换人，剩余每拍均以新角色为中心额外释放 35 伤害音波。',(r,c)=>{if(r.charId!==c.performer)pulse(r,P,80,35);});
+  card('trailMix','残响延伸',1,'E 终拍后留下半径 70 的残响，接下来 2 秒内每半秒造成 12 点伤害。',(r,c)=>{
     if(!c.remaining){const o=point(c);for(let i=1;i<=4;i++)later(r,i*0.5,()=>pulse(r,o,70,12));}
   });
 
@@ -484,7 +484,7 @@
   },'normal');
   card('bodyguard','人墙掩护',1,'身边 90 内每有一名敌人，减伤 6%，最多 36%。',(r,e)=>{e.dmg*=1-Math.min(6,foes(P,90).length)*0.06;});
   card('mute','静音排练',1,'未在普攻或施放技能时，受击减伤 28%。',(r,e)=>{if(P.atkT<=0&&P.skillT<=0&&!r.stageCast)e.dmg*=0.72;});
-  card('syncGuard','同拍防御',0,'R 演奏期间，受到的伤害按剩余拍数每拍减少 3 点。',(r,e)=>{if(r.stageCast)e.dmg=Math.max(0,e.dmg-r.stageCast.remaining*3);});
+  card('syncGuard','同拍防御',0,'E 演奏期间，受到的伤害按剩余拍数每拍减少 3 点。',(r,e)=>{if(r.stageCast)e.dmg=Math.max(0,e.dmg-r.stageCast.remaining*3);});
   card('soft','柔性护层',1,'护盾能完全挡下本击时，只扣一半护盾。',(r,e)=>{if(r.shield>=e.dmg)e.dmg*=0.5;});
   card('intercept','替补拦截',2,'无护盾且换人就绪时，用 4 秒换人冷却抵消本次伤害的 75%。',(r,e)=>{
     if(!r.shield&&r.swapCd<=0){r.swapCd=4;e.dmg*=0.25;}
@@ -757,12 +757,12 @@
     fx(e,45,gold);
   });
   group('stage','note');
-  card('poly','双城合奏',3,'R 同时在脚下与准星处奏响三轮独立回声，每圈 36 伤害。两圈重叠时可命中两次。',r=>{
+  card('poly','双城合奏',3,'E 同时在脚下与准星处奏响三轮独立回声，每圈 36 伤害。两圈重叠时可命中两次。',r=>{
     const o=point(P),p=r.aimWorld();
     for(let i=0;i<3;i++)later(r,0.22*i,()=>{pulse(r,o,82,36);pulse(r,p,82,36);});
   });
   group('beat','pulse');
-  card('crescendoMax','无限渐强',3,'R 每拍吸收范围内敌弹，累积增加每拍伤害。终拍按总吸收数释放 6 至 18 枚音符。',(r,c)=>{
+  card('crescendoMax','无限渐强',3,'E 每拍吸收范围内敌弹，累积增加每拍伤害。终拍按总吸收数释放 6 至 18 枚音符。',(r,c)=>{
     c.collected=(c.collected||0)+erase(c,c.range);
     c.damage+=Math.min(35,8+c.collected*3);
     if(!c.remaining)ring(r,c,Math.min(18,6+c.collected),28);

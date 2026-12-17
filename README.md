@@ -1,8 +1,8 @@
 # Backstage Blackout
 
-一款在 Live House 里边踩拍、边突围的像素生存游戏。用爱音的吉他横扫近身敌人，切换祥子用键盘音符拉开距离。找准节拍按下空格，连续命中四次触发场景效果，十六连进入 S 级，直接伤害提高 50%。
+一款在 Live House 里边踩拍、边突围的像素生存游戏。用爱音的吉他横扫近身敌人，切换祥子用键盘音符拉开距离。普攻、滑步和技能合拍会提升战斗评级。跟着角色身后的光环按空格，攒满能量后按 R，释放爱音的「绯弦瞬闪」或祥子的「星穹返奏」。
 
-**[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
+**[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
 ![Backstage Blackout 主菜单](docs/shots/menu.png)
 
@@ -10,20 +10,23 @@
 
 推荐使用电脑、键盘和鼠标。离线版解压整个 ZIP 后双击 `index.html` 即可游玩，无需安装依赖。
 
-选择角色开局，按住鼠标左键持续演奏。看底部节奏条的圆心，用空格演奏。菱形按一下，金色长条按住到尾端，青色数字 1、2、3 各按一下。每次失误降一档，场景奖励重新计数。每五波迎来一次 Boss 战，音乐也会在小节交界处切换。
+选择角色开局，按住鼠标左键持续演奏。身后的双圈重合时按空格，每次充能 5%，踩中 20 次即可释放终演技。两位角色共用能量，换人和受伤都会保留。
+
+普攻、滑步、Q 和 E 每合拍 4 次触发一次场景效果，16 次升至 S 级，直接伤害提高 50%，攻速提高 30%，移速提高 20%。漏拍不扣分。实际掉血会重置评级和四拍进度。
 
 | 按键 | 操作 |
 | --- | --- |
 | WASD / 方向键 | 移动 |
 | 鼠标 / 左键 | 瞄准 / 按住连续攻击 |
 | 空格 | 踩拍，PERFECT ±60 ms，GOOD ±120 ms |
-| Q / R | 角色技能 / 演出技 |
+| Q / E | 角色技能 / 演出技 |
+| R | 满能后释放终演技 |
 | Shift / Tab | 滑步闪避 / 换人 |
 | U / M | 强化图鉴 / 声音开关 |
 | Esc / 回车 | 暂停或返回 / 确认或离开商店 |
 | 主菜单 B / N | 卡组管理 / 音乐场景卡 |
 
-![实战中的吉他重奏与 S 级连击](docs/shots/stage.png)
+![战斗评级与身后踩拍光环](docs/shots/stage.png)
 
 ## 还可以怎么玩
 
@@ -46,7 +49,7 @@
 
 | 模块 | 入口 |
 | --- | --- |
-| 战斗和波次 | [40-run.js](src/40-run.js) · [30-entities.js](src/30-entities.js) |
+| 战斗和波次 | [40-run.js](src/40-run.js) · [44-finale.js](src/44-finale.js) · [30-entities.js](src/30-entities.js) |
 | 角色动作和 Boss | [31-performance.js](src/31-performance.js) · [32-character-bosses.js](src/32-character-bosses.js) |
 | 强化与组卡 | [35-live-cards.js](src/35-live-cards.js) · [58-pools.js](src/58-pools.js) |
 | 节奏和音频 | [43-chart.js](src/43-chart.js) · [43-music.js](src/43-music.js) · [60-music-room.js](src/60-music-room.js) |
@@ -55,7 +58,7 @@
 
 ```sh
 node dev/smoke.js
-node --test dev/upgrades.js dev/character-bosses.js dev/encore.js dev/slide.js dev/pathing.js dev/live-cards.js dev/decks.js dev/pools.js dev/performance.js
+node --test dev/upgrades.js dev/character-bosses.js dev/encore.js dev/slide.js dev/pathing.js dev/live-cards.js dev/decks.js dev/pools.js dev/performance.js dev/finale.js
 node dev/diagnose.js --ui
 ```
 

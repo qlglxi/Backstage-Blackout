@@ -20,7 +20,7 @@ const SRC = path.join(ROOT, 'src');
 
 const FILES = [
   '00-core.js', '05-player-pixels.js', '06-guard-pixels.js', '07-boss-catalog.js', '10-sprites.js', '20-data.js',
-  '30-entities.js', '31-performance.js', '32-character-bosses.js', '35-live-cards.js', '40-run.js', '42-encore.js', '43-chart.js', '43-music.js', '50-ui.js', '55-boss-studio.js', '56-upgrades.js', '57-decks.js', '58-pools.js', '59-deck-ui.js', '60-music-room.js', '90-main.js'
+  '30-entities.js', '31-performance.js', '32-character-bosses.js', '35-live-cards.js', '40-run.js', '42-encore.js', '43-chart.js', '43-music.js', '44-finale.js', '50-ui.js', '55-boss-studio.js', '56-upgrades.js', '57-decks.js', '58-pools.js', '59-deck-ui.js', '60-music-room.js', '90-main.js'
 ];
 
 /** 平衡口径：模拟玩家命中率 60% */

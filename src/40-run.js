@@ -88,6 +88,7 @@
     this.swapCd = 0;
     this.stageSkillCd = 0;
     this.stageCast = null;
+    this.finale = null;
     this.kasumiHold = null;
     this.auraT = 0;
     this.pulseT = 0;      // 音波脉冲计时
@@ -357,7 +358,7 @@
   /* --------------------------------------------------------- 换人 / 技能 -- */
 
   Run.prototype.swapChar = function () {
-    if (this.kasumiHold) return;
+    if (this.finale?.blink || this.kasumiHold) return;
     if (this.swapCd > 0) { G.Sfx.deny(); G.el.ui.toast('换人冷却中（' + this.swapCd.toFixed(1) + 's）'); return; }
     var previous = this.char();
     this.charId = this.charId === 'anon' ? 'sakiko' : 'anon';
@@ -398,10 +399,11 @@
   };
 
   Run.prototype.castSkill = function () {
-    if (this.kasumiHold) return;
+    if (this.finale?.blink || this.kasumiHold) return;
     var ch = this.char(), sk = ch.skill;
     if (this.skillCd > 0) { G.Sfx.deny(); return; }
     this.skillCd = sk.cd * this.stats.cdSkillMul;
+    G.Music.action(this);
     Player.skillT = sk.dur;
     Player.skillAngle = Player.renderAngle;
     var baseDmg = ch.dmg * this.stats.dmgMul * (this.stats.skillDmgMul || 1);
@@ -475,7 +477,7 @@
   /* ----------------------------------------------------------- 玩家攻击 --- */
 
   Run.prototype.castStageSkill = function () {
-    if (this.stageSkillCd > 0 || this.stageCast || this.ended || Player.dead || this.kasumiHold) return;
+    if (this.finale?.blink || this.stageSkillCd > 0 || this.stageCast || this.ended || Player.dead || this.kasumiHold) return;
     var ch = this.char(), skill = ch.stageSkill;
     var aim = this.aimWorld();
     var dx = aim.x - Player.x, dy = aim.y - Player.y;
@@ -492,6 +494,7 @@
       }
     }
     this.stageSkillCd = skill.cd * this.stats.stageCdMul;
+    G.Music.action(this);
     this.stageCast = {
       performer: ch.id, x: x, y: y, angle: angle, arc: skill.arc || Math.PI * 2, direction: !!skill.arc,
       range: skill.range * (skill.arc ? 1 + this.stats.guitarStageRange : 1),
@@ -564,7 +567,7 @@
 
   Run.prototype.playerAttack = function () {
     var ch = this.char();
-    if (this.weaponCd > 0 || this.kasumiHold) return;
+    if (this.finale?.blink || this.weaponCd > 0 || this.kasumiHold) return;
     /* 「余韵」：刚放完技能的一小段时间里攻速更高（每层 -20%，最多比原来快 40%） */
     var encoreMul = (this.encoreT > 0 && this.stats.encore)
       ? Math.max(0.6, 1 - 0.2 * this.stats.encore) : 1;
@@ -583,7 +586,8 @@
     if (ch.id === 'anon' && this.stats.rageblade && this.rageStacks > 0) {
       rageMul = 1 / (1 + 0.04 * this.rageStacks);
     }
-    this.weaponCd = ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo');
+    this.weaponCd = ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo') / (this.musicScene?.grade.attackSpeed || 1);
+    G.Music.action(this);
     var aim = this.aimWorld();
     var ang = G.angleTo(Player.x, Player.y, aim.x, aim.y);
     if (Player.skillT <= 0) Player.face(aim.x - Player.x, aim.y - Player.y);
@@ -779,6 +783,7 @@
       this.riffs.buffs = {};
     }
     this.stageCast = null;
+    this.finale = null;
     Zombies.list.length = 0;
     Bullets.reset();
     if (this.relay.cleared === this.relay.looks.length) {
@@ -798,6 +803,7 @@
 
   Run.prototype.finishPractice = function (won) {
     this.stageCast = null;
+    this.finale = null;
     this.endKasumiHold();
     this.phase = 'dead';
     this.phaseT = 0;
@@ -921,6 +927,7 @@
       return;
     }
     this.stageCast = null;
+    this.finale = null;
     this.endKasumiHold();
     this.phase = 'dead';
     this.phaseT = 0;
@@ -950,7 +957,7 @@
   /* ---------------------------------------------------------------- 更新 -- */
 
   Run.prototype.beginKasumiHold = function (owner) {
-    if (this.kasumiHold || Player.dead) return false;
+    if (this.finale?.blink || this.kasumiHold || Player.dead) return false;
     var def = owner.def;
     this.kasumiHold = { owner: owner, ticks: def.grabTicks, timer: def.grabInterval,
       damage: this.hp * 0.5 / def.grabTicks, offset: Player.x >= owner.x ? 15 : -15 };
@@ -986,6 +993,7 @@
         var beforeHold = this.hp;
         this.hp = Math.max(1, this.hp - hold.damage);
         this.waveLost += beforeHold - this.hp;
+        if (beforeHold > this.hp) G.Music.breakCombo(this);
         var damage = previous - Math.ceil(this.hp);
         Player.flash = Math.max(Player.flash, 0.08);
         if (damage > 0) Fx2.float(Player.x, Player.y - 45, '−' + damage, '#ffadc9', 0.5);
@@ -1012,7 +1020,7 @@
     // 玩家移动与攻击
     this.updateKasumiHold(dt);
     Player.holdLift = G.lerp(Player.holdLift, this.kasumiHold ? 16 : 0, 1 - Math.exp(-dt * 17));
-    if (!this.kasumiHold && (this.phase === 'wave' || this.phase === 'rest' || this.phase === 'intro')) {
+    if (!this.finale?.blink && !this.kasumiHold && (this.phase === 'wave' || this.phase === 'rest' || this.phase === 'intro')) {
       Player.move(this, dt);
     }
 
@@ -1025,6 +1033,7 @@
     var canAct = (this.phase === 'wave' || this.phase === 'rest' || this.phase === 'intro') && !Player.dead;
     if (canAct && G.Input.pointer.down) this.playerAttack();
     if (canAct) this.updateStageSkill(dt);
+    if (canAct && this.finale) G.Finale.update(this, dt);
 
     // 技能状态
     if (this.skillCd > 0) {
@@ -1233,6 +1242,7 @@
     this.drawGround(ctx, camX, camY);
     if (this.encore) G.Encore.drawSpot(ctx, this);
     this.drawStageSkill(ctx);
+    if (this.finale) G.Finale.ground(ctx, this.finale);
     Fx2.drawDecals(ctx, view);
     Zombies.drawWarnings(ctx);
     Zombies.drawKnockdowns(ctx, view);
@@ -1258,6 +1268,7 @@
       if (view.contains(bullet.x, bullet.y, margin)) Bullets.draw(ctx, bullet, this);
     }
     Fx2.drawArcs(ctx, view);
+    if (this.finale) G.Finale.draw(ctx, this);
     Fx2.drawParts(ctx, view);
     Fx2.drawFloats(ctx, view);
     this.drawWalls(ctx, camX, camY);

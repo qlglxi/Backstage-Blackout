@@ -4,13 +4,14 @@
   const G=window.G, S=G.Sfx, C=G.C, tau=Math.PI*2;
   const local=new Map();
   const PERFECT_MS=60, GOOD_MS=120;
+  const ENERGY_PER_HIT=5, MAX_ENERGY=100;
   const ranks=[
     {letter:'F',min:0,mul:1,color:'#acacc6'},
     {letter:'D',min:1,mul:1.05,color:'#98dcff'},
     {letter:'C',min:4,mul:1.12,color:'#7ef5ce'},
     {letter:'B',min:8,mul:1.2,color:'#b9a3ff'},
     {letter:'A',min:12,mul:1.32,color:'#ff89b7'},
-    {letter:'S',min:16,mul:1.5,color:'#ffda73'}
+    {letter:'S',min:16,mul:1.5,color:'#ffda73',attackSpeed:1.30,moveSpeed:1.20}
   ];
   function rank(combo){
     for(let i=ranks.length-1;i>0;i--)if(combo>=ranks[i].min)return ranks[i];
@@ -29,7 +30,7 @@
   for(const card of scenes)card.chart=G.Charts.forTrack(card);
   function settings(opts){
     const integer=(key,min,max,fallback)=>Number.isInteger(opts?.[key])?G.clamp(opts[key],min,max):fallback;
-    return {first:integer('first',0,3,0),volume:integer('volume',0,100,72),offset:integer('offset',-200,200,0)};
+    return {first:integer('first',0,3,0),volume:integer('volume',0,100,72),offset:integer('offset',-200,200,0),manual:opts?.manual===true};
   }
   function track(id){
     const scene=scenes[id], entry=local.get(id);
@@ -41,8 +42,12 @@
   }
   function create(opts){
     const config=settings(opts);
-    return {config,card:track(index(1,config.first)),time:0,change:null,chain:0,last:-1,hold:null,holds:0,rapid:0,
-      combo:0,best:0,grade:ranks[0],verdict:'',feedback:0,total:0,rewards:0};
+    return {config,card:track(index(1,config.first)),time:0,change:null,chain:0,last:-1,actionLast:-1,hold:null,holds:0,rapid:0,
+      combo:0,best:0,perfect:0,grade:ranks[0],verdict:'',feedback:0,hitPulse:0,total:0,rewards:0,
+      // total 仅统计空格命中，energy 是本次可以使用的终演能量。
+      energy:0,chargePulse:0,
+      get charged(){return this.energy===MAX_ENERGY;}
+    };
   }
 
   // 16 小节原创循环。鼓、贝斯、分解和弦和主旋律一次渲染，按拍长无缝循环。
@@ -146,23 +151,17 @@
     const slots=card.chart.slots;
     return slots[tick%slots.length];
   }
-  function miss(s,count=1){
-    s.chain=0;
-    if(!s.combo)return;
-    const old=s.grade.letter;
-    s.grade=ranks[Math.max(0,ranks.indexOf(s.grade)-count)];
-    s.combo=s.grade.min;
-    s.verdict=old+' → '+s.grade.letter;
-    s.feedback=0.3;
-  }
-  function missThrough(s,tick){
-    if(tick<=s.last)return;
-    let missed=0;
-    if(s.combo){
-      for(let t=s.last+1;t<=tick&&missed<5;t++)if(noteAt(s.card,t))missed++;
+  // 战斗合拍和空格各有独立游标。同一颗音符可以各触发一次。
+  function breakCombo(r){
+    const s=r.musicScene;
+    // 节奏积累卡的层数和未满一层的命中进度也随掉血重置。
+    if(r.stats.groove){
+      if(r.grooveStacks)G.Fx2.float(G.Player.x,G.Player.y-46,'节奏断了',C.bad,.8);
+      r.grooveStacks=r.grooveHits=0;
     }
-    s.last=tick;
-    if(missed)miss(s,missed);
+    if(!s||!s.combo)return;
+    s.combo=s.chain=s.hitPulse=0;
+    s.grade=ranks[0];
   }
   function finishHold(r,s,dt){
     const h=s.hold;
@@ -181,7 +180,7 @@
       s.holds++;
       award(r,s,'长按完成');
     }else{
-      miss(s);s.feedback=.32;s.verdict='提前松开';
+      s.feedback=.32;s.verdict='提前松开';
     }
   }
   function frame(r,dt,halted){
@@ -195,6 +194,8 @@
     // 使用音频时钟，命中顿帧不会拖慢音乐。静音下保持同样的视觉节奏。
     s.time=playing?Math.max(0,S.ctx.currentTime-playing.origin):s.time+dt;
     s.feedback=Math.max(0,s.feedback-dt);
+    s.hitPulse=Math.max(0,s.hitPulse-dt*4.5);
+    s.chargePulse=Math.max(0,s.chargePulse-dt*4.5);
     finishHold(r,s,dt);
     const next=index(r.wave,s.config.first);
     if(next!==s.card.id||local.get(next)?.audio!==s.card.audio){
@@ -207,8 +208,8 @@
         stop();
         const ticks=Math.round(s.change*s.card.bpm/30);
         // 不把上一首首拍之后的谱面带入新曲，也不重复结算已提前命中的首拍。
-        missThrough(s,ticks-1);
-        s.last=Math.min(0,s.last-ticks);
+        s.last=s.last>=ticks?0:-1;
+        s.actionLast=s.actionLast>=ticks?0:-1;
         s.hold=null;
         s.card=track(next);
         s.time=Math.max(0,s.time-s.change);
@@ -218,14 +219,42 @@
     if(s.change===null)s.nextCard=null;
     if(!playing&&enabled)playing=start(s.card,s.time,s.config.volume);
     const expired=Math.ceil(2*(position(s)-GOOD_MS*s.card.bpm/60000)-1e-9)-1;
-    missThrough(s,expired);
+    s.last=Math.max(s.last,expired);
+    s.actionLast=Math.max(s.actionLast,expired);
   }
   function position(s){
     return (s.time-s.config.offset/1000)*s.card.bpm/60;
   }
+  // 仅在战斗动作真正起手时检查，不改出手时间，也不按弹丸、命中人数或技能段数重复结算。
+  function action(r){
+    const s=r?.musicScene;
+    if(!s||r.phase!=='wave'||r.ended||r.kasumiHold||G.Player.dead||G.game.paused)return;
+    const at=position(s)*2,cut=s.change===null?Infinity:Math.round(s.change*s.card.bpm/30);
+    let tick=-1,error=Infinity;
+    // 同时靠近两个半拍时选最近的音符。先选再去重，避免同帧多个动作吃掉下一拍。
+    for(let t=Math.max(0,Math.floor(at));t<=Math.min(cut,Math.ceil(at));t++){
+      if(!(t===cut?noteAt(s.nextCard,0):noteAt(s.card,t)))continue;
+      const delta=Math.abs(at-t)*30000/s.card.bpm;
+      if(delta<error){tick=t;error=delta;}
+    }
+    if(tick<=s.actionLast||error>GOOD_MS+1e-7)return;
+    s.actionLast=tick;
+    if(error<=PERFECT_MS+1e-7)s.perfect++;
+    s.combo++;
+    s.grade=rank(s.combo);
+    s.best=Math.max(s.best,s.combo);
+    s.chain=(s.chain+1)%4;
+    s.hitPulse=1;
+    if(!s.chain){
+      s.rewards++;
+      s.card.reward(r);
+      G.Fx2.arc(G.Player.x,G.Player.y,0,24,tau,s.card.color,.28,1);
+      S.blip({type:'sine',f0:988,dur:.09,gain:.08});
+    }
+  }
   function tap(r){
     const s=r?.musicScene;
-    if(!s||s.hold||r.ended||r.kasumiHold||G.game.paused||!['wave','rest','intro'].includes(r.phase))return;
+    if(!s||G.Player.dead||s.charged||s.hold||r.ended||r.kasumiHold||G.game.paused||!['wave','rest','intro'].includes(r.phase))return;
     const at=position(s)*2,nearest=Math.round(at);
     let tick=nearest;
     if(!noteAt(s.card,tick))tick=at<nearest?nearest-1:nearest+1;
@@ -237,15 +266,13 @@
     const note=tick===cut?noteAt(s.nextCard,0):noteAt(s.card,tick);
     if(!note||tick<=s.last||Math.abs(tick-at)>1)return;
     const delta=(at-tick)*30000/s.card.bpm;
-    missThrough(s,tick-1);
     s.last=tick;
     s.feedback=0.28;
     if(Math.abs(delta)>GOOD_MS+1e-7){
-      miss(s);
       s.verdict=delta<0?'EARLY':'LATE';
       return;
     }
-    if(note.type==='hold'){
+    if(s.config.manual&&note.type==='hold'){
       s.hold={tick,end:tick/2+note.len,grace:0};
       s.verdict='长按中';
       S.blip({type:'sine',f0:494,dur:.08,gain:.055});
@@ -256,31 +283,23 @@
   }
   function award(r,s,verdict){
     s.feedback=.28;
-    s.combo++;
-    const grade=rank(s.combo);
-    const promoted=grade!==s.grade&&grade.min>=4;
-    s.grade=grade;
-    s.best=Math.max(s.best,s.combo);
-    s.chain=(s.chain+1)%4;
+    s.chargePulse=1;
     s.total++;
+    s.energy=Math.min(MAX_ENERGY,s.energy+ENERGY_PER_HIT);
     s.verdict=verdict;
-    if(!s.chain){
-      s.rewards++;
-      s.card.reward(r);
-      s.verdict='LIVE ×4';
-      G.Fx2.arc(G.Player.x,G.Player.y,0,24,tau,s.card.color,0.28,1);
-      const message=promoted?grade.letter+'  ×'+grade.mul.toFixed(2):s.card.name;
-      G.Fx2.float(G.Player.x,G.Player.y-36,message,promoted?grade.color:s.card.color,0.65,promoted);
-    }
-    S.blip({type:'sine',f0:s.chain?660:988,dur:0.09,gain:0.08});
-    return s.verdict;
+    if(s.charged){
+      r.toastMsg('终演就绪 · 按 R 释放',C.gold);
+      G.Fx2.arc(G.Player.x,G.Player.y,0,40,tau,C.gold,.45,1);
+      S.blip({type:'triangle',f0:523,f1:1568,dur:.32,gain:.12});
+    }else S.blip({type:'sine',f0:660,dur:.09,gain:.08});
+    return verdict;
   }
 
   // 判定和绘制都按同一个半拍索引取音符。换曲预告只画到下一首的首音。
-  function drawNotes(c,card,pos,span,stride,state){
+  function drawNotes(c,card,pos,span,stride,state,past=span){
     const edge='#0e0c1b',gold='#ffd36a',aqua='#5ff3dc';
     const reach=GOOD_MS*card.bpm/60000;
-    const from=Math.max(0,Math.floor((pos-span/stride-2)*2));
+    const from=Math.max(0,Math.floor((pos-past/stride-2)*2));
     const cut=state?.change==null?Infinity:Math.round(state.change*card.bpm/30);
     const to=Math.min(cut,Math.ceil((pos+span/stride)*2));
     function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h);}
@@ -288,7 +307,7 @@
       c.beginPath();c.arc(x,0,r,0,tau);c.fillStyle=fill;c.fill();
       c.lineWidth=3;c.strokeStyle=edge;c.stroke();
     }
-    c.save();c.beginPath();c.rect(-span,-31,span*2,62);c.clip();
+    c.save();c.beginPath();c.rect(-past,-31,past+span,62);c.clip();
     for(let t=from;t<=to;t++){
       const n=t===cut?noteAt(state.nextCard,0):noteAt(card,t);
       if(!n)continue;
@@ -298,7 +317,7 @@
       const faded=!active&&(d < -reach||t<=state?.last);
       const hot=Math.abs(d)<=reach&&!faded;
       c.save();
-      c.globalAlpha=faded ? .28 : 1;
+      c.globalAlpha*=faded ? .28 : 1;
       if(n.type==='hold'){
         const tail=x+n.len*stride;
         const head=active?Math.max(x,0):x;
@@ -329,97 +348,190 @@
     }
     c.restore();
   }
-  function cue(s,pos){
-    if(s.hold)return s.hold.grace>0?'继续按住':'按住空格';
-    for(let t=Math.max(s.last+1,Math.floor(pos*2));t<=pos*2+2;t++){
-      const n=noteAt(s.card,t);
-      if(!n)continue;
-      if(s.change!==null&&t>=Math.round(s.change*s.card.bpm/30))break;
-      if(n.type==='hold')return '准备长按';
-      if(n.type==='run')return '连点 '+(n.part+1)+' / 3';
-      break;
+  // 和空格判定共用音频时钟、校准偏移、半拍索引和换曲边界。
+  // 保持原来的收缩速度，多留 0.3 拍给玩家看清下一颗音符。
+  const leadBeats=1.3, pixelsPerBeat=88;
+  function nextCue(s,pos,after=null){
+    if(s.hold&&after===null){
+      const h=s.hold,len=h.end-h.tick/2;
+      return {type:'hold',tick:h.tick,distance:0,remaining:G.clamp((h.end-pos)/len,0,1),
+        hint:h.grace>0?'继续按住':'按住'};
     }
-    return '';
+    const cut=s.change===null?Infinity:Math.round(s.change*s.card.bpm/30);
+    const late=GOOD_MS*s.card.bpm/60000;
+    const first=Math.max(0,(after??s.last)+1,Math.ceil((pos-late)*2-1e-9));
+    const last=Math.min(cut,2*(pos+leadBeats)+1e-9);
+    for(let t=first;t<=last;t++){
+      const note=t===cut?noteAt(s.nextCard,0):noteAt(s.card,t);
+      if(!note)continue;
+      if(!s.config.manual)return {type:'tap',tick:t,distance:t/2-pos,hint:''};
+      const hint=note.type==='hold'?'长按':note.type==='run'?(note.part+1)+' / 3':'';
+      return {type:note.type,tick:t,distance:t/2-pos,hint};
+    }
+    return null;
   }
+
+  // 以躯干为圆心，在人物和武器之前绘制整圈。命中线的大小不随呼吸和出招改变。
+  const beatRadius=106,beatCenterY=-12;
+  function cueColor(n){
+    return n?.type==='hold'?'#ffcf54':n?.type==='run'?'#5ff3dc':'#80dfff';
+  }
+  function drawBeatRing(c,s){
+    if(s.charged)return;
+    const pos=position(s),n=nextCue(s,pos),radius=beatRadius;
+    const preview=n&&nextCue(s,pos,n.tick);
+    const ink=cueColor(n);
+    const edge='#110e20',flash=s.chargePulse;
+    const ms=n?n.distance*60000/s.card.bpm:Infinity;
+    const onBeat=!s.hold&&Math.abs(ms)<=PERFECT_MS;
+    c.save();
+    c.translate(G.Player.x,G.Player.y+beatCenterY-G.Player.holdLift);
+    c.scale(1/G.CFG.ZOOM,1/G.CFG.ZOOM);
+    c.lineCap='round';c.lineJoin='round';
+    function ring(r,width,color,alpha,fraction=1){
+      if(fraction<=0)return;
+      c.globalAlpha=alpha*(.85+.15*flash);
+      // 最后一段长按弧线收在脚尖下方，始终可见。
+      const half=Math.PI*fraction;
+      c.beginPath();c.arc(0,0,r,tau/4-half,tau/4+half);
+      c.strokeStyle=edge;c.lineWidth=width+3;c.stroke();
+      c.strokeStyle=color;c.lineWidth=width;c.stroke();
+    }
+    if(n&&!s.hold){
+      // 错过正拍后继续收进圈内直至判定窗结束。
+      const distance=n.distance;
+      const outer=radius+distance*pixelsPerBeat;
+      const alpha=ms<0?1+.7*ms/GOOD_MS:1-.40*distance/leadBeats;
+      ring(outer,5.5,ink,alpha);
+    }
+    ring(radius,3+flash*2,C.white,onBeat?1:.75+flash*.25);
+    if(s.hold)ring(radius,7,ink,1,n.remaining);
+    // 当前拍未结算时，用细圈预告下一拍。交接只改变线宽与亮度，不重置半径。
+    if(preview)ring(radius+preview.distance*pixelsPerBeat,3.5,cueColor(preview),.44);
+    c.globalAlpha=1;
+    for(let i=0;!s.hold&&i<4;i++){
+      c.save();c.rotate(i*tau/4);
+      c.beginPath();c.arc(0,0,radius,-.14,.14);
+      c.lineWidth=7;c.strokeStyle=flash>.45?'#fff':onBeat?ink:s.grade.letter==='S'?'#ffda73':C.white;c.stroke();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // S 级保留金色星光和移动拖尾，避免额外的光环干扰节拍。
+  function drawAura(c,s){
+    const p=G.Player,t=s.time,ink=s.grade.color;
+    c.save();
+    c.translate(p.x,p.y+7);
+    if(p.walking||p.slideT>0){
+      c.save();
+      c.rotate(p.slideT>0?Math.atan2(p.slideY,p.slideX):Math.atan2(p.walkDY,p.walkDX));
+      for(let i=-1;i<=1;i++){
+        const u=(t*3+(i+1)/3)%1;
+        c.globalAlpha=.8*(1-u);
+        c.fillStyle=i?ink:'#fffbe3';
+        c.fillRect(-12-u*25,i*6-3,10+u*10,1.2);
+      }
+      c.restore();
+    }
+    for(let i=0;i<8;i++){
+      const u=(t*1.05+i/8)%1;
+      const x=Math.round((i%2?1:-1)*(13+5*Math.sin(i*8+t*5))),y=Math.round(-u*36);
+      c.globalAlpha=Math.sin(Math.PI*u);
+      c.fillStyle=ink;
+      c.fillRect(x-1.5,y,4,1);c.fillRect(x,y-2,1,5);
+      c.fillStyle=C.white;c.fillRect(x,y,1,1);
+    }
+    c.restore();
+  }
+
+  function drawRank(c,s,text,box){
+    const tier=s.grade,level=ranks.indexOf(tier),ink=tier.color;
+    const peak=tier.letter==='S',pop=s.hitPulse*s.hitPulse;
+    c.save();
+    c.translate(G.CFG.VIEW_W-486,51);
+    // 每拍重触发一次放大。给最高档单独保留一行双速提示。
+    const size=(36+level*7)*(1+pop*.18);
+    c.font='italic 900 '+size+'px "Arial Black",Arial,sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    c.strokeStyle='#120d25';c.lineWidth=7;
+    c.strokeText(tier.letter,0,0);
+    c.shadowBlur=level*2+pop*8;c.shadowColor=ink;
+    c.fillStyle=ink;c.fillText(tier.letter,0,0);
+    c.shadowBlur=0;
+    c.textBaseline='alphabetic';
+    text('合拍 ×'+s.combo,50,-7,21,C.white,'left',175);
+    text('伤害 ×'+tier.mul.toFixed(2),50,16,16,ink,'left',160);
+    for(let i=0;i<ranks.length;i++){
+      const x=50+i*26;
+      box(x-1,-35,24,6,'#161127');
+      box(x,-34,22,4,i<=level?ranks[i].color:'#514963');
+    }
+    if(peak){
+      text('攻速 +30%   移速 +20%',50,37,15,ink,'left',182);
+      for(let i=0;i<4;i++){
+        const a=s.time*1.6+i*tau/4;
+        const x=39*Math.cos(a),y=33*Math.sin(a),d=3+pop*3;
+        box(x-d,y-1,2*d,2,ink);box(x-1,y-d,2,2*d,C.white);
+      }
+    }
+    c.restore();
+  }
+
   function hud(c,r){
     const s=r.musicScene,b=r.phrase;
     c.save();
     const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
-    function label(text,x,y,size,color,max=340){
-      c.font='bold '+size+'px "Microsoft YaHei",sans-serif';
-      c.fillStyle=color;c.textAlign='left';c.fillText(text,x,y,max);
-    }
     const step=r.time<b.until?b.beat:0;
     const color=step>=2?C.gold:r.char().color;
     box(596,13,95,40,'rgba(11,10,22,.88)');
-    label(step===2?'重拍就绪':step===3?(r.charId==='anon'?'重奏':'和弦'):'三拍连击',608,33,15,color);
+    c.font='bold 15px "Microsoft YaHei",sans-serif';
+    c.fillStyle=color;c.textAlign='left';
+    c.fillText(step===2?'重拍就绪':step===3?(r.charId==='anon'?'重奏':'和弦'):'三拍连击',608,33);
     for(let i=0;i<3;i++)box(608+i*25,41,21,5,step>i?color:'#524b68');
     if(!s){c.restore();return;}
-    const card=s.card,pos=position(s),p=pos-Math.floor(pos);
-    const pulse=Math.max(0,1-Math.min(p,1-p)*5);
-    const tier=s.grade,ink=tier.color,accent=card.color;
-    const W=G.CFG.VIEW_W,H=G.CFG.VIEW_H;
-    // 轨道直接绘制在场景上，文字与音符描边，屏幕下沿留给敌人方位标记。
-    c.translate(W/2,H-78);
+    const card=s.card;
+    const accent=card.color,outline='rgba(10,8,21,.9)';
     c.lineJoin='round';
-    const outline='rgba(10,8,21,.9)';
     function text(value,x,y,size,color,align,max){
       c.font='bold '+size+'px "Microsoft YaHei",sans-serif';
       c.textAlign=align;
       c.lineWidth=4;c.strokeStyle=outline;c.strokeText(value,x,y,max);
       c.fillStyle=color;c.fillText(value,x,y,max);
     }
-    const span=W/2-28,stride=196;
-    const reach=stride*GOOD_MS*card.bpm/60000;
-    const perfect=stride*PERFECT_MS*card.bpm/60000;
-    box(-span,-4,span*2,8,'rgba(10,8,21,.55)');
-    box(-span,-1.5,span,3,'rgba(224,221,245,.48)');
-    box(0,-1.5,span,3,'rgba(229,236,255,.84)');
-    for(let i=-16;i<=16;i++){
-      const x=i*stride/4,h=i%4===0?19:9;
-      box(x-1,-h/2,2,h,x<0?'rgba(224,221,245,.34)':'rgba(229,236,255,.7)');
-    }
-    // 判定区随歌曲速度缩放，始终与实际毫秒窗口对齐。
-    c.save();c.globalAlpha=0.18;
-    box(-reach,-25,reach*2,50,accent);
-    box(-perfect,-25,perfect*2,50,accent);
-    c.restore();
-    box(-4,-34,8,68,outline);
-    box(-2,-34,4,68,C.white);
-    c.beginPath();c.arc(0,0,30+pulse*4,0,tau);
-    c.strokeStyle=outline;c.lineWidth=8+pulse*2;c.stroke();
-    c.strokeStyle=pulse>0.65?C.white:accent;c.lineWidth=4+pulse*2;c.stroke();
-    drawNotes(c,card,pos,span,stride,s);
+    drawRank(c,s,text,box);
 
-    // 判定结果和四连进度始终在圆心上方。
-    const reward=s.feedback&&s.verdict==='LIVE ×4';
+    const player=r.screenPoint(G.Player.x,G.Player.y);
+    const n=nextCue(s,position(s));
+    const hint=s.charged||r.finale?.blink?'':n?.hint||(s.feedback?s.verdict:s.total===0?'空格充能':'');
+    if(hint){
+      // 文字贴着判定圈外侧。靠近下边缘时改到头顶，避开身体。
+      const cy=player.y+(beatCenterY-G.Player.holdLift)*G.CFG.ZOOM;
+      const y=cy+beatRadius+36<G.CFG.VIEW_H?cy+beatRadius+29:cy-beatRadius-12;
+      text(hint,G.clamp(player.x,62,G.CFG.VIEW_W-62),y,21,n?.hint?cueColor(n):s.chargePulse?'#fff4ae':C.white,'center',116);
+    }
+
+    // 左上仅保留不必逐拍盯看的状态信息。
+    if(player.x<500&&player.y<305)c.globalAlpha=.38;
+    const gold='#ffda73',fill=s.charged?gold:accent;
+    text('R  '+G.Finale.name(r.charId),20,119,16,fill,'left',111);
+    const units=MAX_ENERGY/ENERGY_PER_HIT,cell=220/units;
+    for(let i=0;i<units;i++){
+      const x=140+i*cell;
+      box(x-1,107,cell,12,'rgba(10,8,21,.65)');
+      box(x,108,cell-2,10,i*ENERGY_PER_HIT<s.energy?fill:'rgba(125,117,148,.56)');
+    }
+    text(s.charged?'就绪':s.energy+'%',424,119,17,fill,'right',62);
+    const reward=s.hitPulse&&s.combo&&!s.chain;
     for(let i=0;i<4;i++){
-      const x=i<2?-198+i*60:88+(i-2)*60;
-      box(x-2,-67,54,11,outline);
-      box(x,-65,50,7,reward?C.gold:s.chain>i?accent:'#797486');
+      const x=20+i*24;
+      box(x-1,137,22,8,outline);
+      box(x,138,20,6,reward?gold:s.chain>i?accent:'#797486');
     }
-    const hint=cue(s,pos);
-    const rapidCue=hint.startsWith('连点')&&!reward;
-    const message=s.hold||rapidCue?hint:s.feedback?s.verdict:hint||'空格踩拍';
-    const hintColor=rapidCue?'#5ff3dc':s.feedback||hint?C.gold:C.white;
-    text(message,0,-53,23,hintColor,'center',160);
-
-    // 评级居左，曲目居右，不遮盖轨道。
-    const edge=span-20;
-    text(tier.letter,-edge,-37,64,ink,'left',58);
-    text(s.combo+' COMBO',-edge+66,-67,22,C.white,'left',140);
-    text('伤害 ×'+tier.mul.toFixed(2),-edge+218,-67,20,ink,'left',135);
-    for(let i=0;i<ranks.length;i++){
-      const x=-edge+66+i*45,lit=s.combo>=ranks[i].min;
-      box(x-1,-57,40,7,outline);
-      box(x,-56,38,5,lit?ranks[i].color:'#797486');
-      text(ranks[i].letter,x+19,-30,18,lit?ranks[i].color:'#b9b4c9','center',30);
-    }
-    const title=s.change!==null?'下小节换曲':card.title;
-    text(title,edge-126,-65,21,C.white,'right',300);
-    text(!S.enabled?'M 开声音':Math.round(card.bpm)+' BPM',edge,-65,21,accent,'right',110);
-    text(card.name+'  ·  四连 '+card.effect,edge,-34,18,accent,'right',440);
+    text('战斗合拍 ×4  '+card.effect,124,147,15,accent,'left',292);
+    const title=s.change!==null?'下小节换曲':card.audio?card.title:card.name;
+    text(title+'  ·  '+(S.enabled?Math.round(card.bpm)+' BPM':'M 开声音'),20,175,15,C.white,'left',394);
     c.restore();
   }
-  G.Music={drawNotes,noteAt,scenes,settings,create,index,frame,tap,stop,hud,local,track,start,fade,compose,prepare,ranks,rank};
+  G.Music={breakCombo,action,drawBeatRing,drawAura,drawNotes,noteAt,scenes,settings,create,index,frame,tap,stop,hud,local,track,start,fade,compose,prepare,ranks,rank};
 })();
