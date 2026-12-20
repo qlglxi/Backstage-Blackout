@@ -36,7 +36,11 @@
   function fit() {
     var area = G.Touch?.bounds();
     var ratio = CFG.VIEW_W / CFG.VIEW_H;
-    var cw = Math.max(1, Math.floor(Math.min(area?.w || window.innerWidth, (area?.h || window.innerHeight) * ratio)));
+    // Use the usable viewport at normal zoom, preserving browser magnification for accessibility.
+    var view = window.visualViewport;
+    var width = area?.w || (view?.scale === 1 && view.width) || window.innerWidth;
+    var height = area?.h || (view?.scale === 1 && view.height) || window.innerHeight;
+    var cw = Math.max(1, Math.floor(Math.min(width, height * ratio)));
     var ch = Math.max(1, Math.round(cw / ratio));
     if(area) G.Touch.place(canvas,cw,ch,area);
     canvas.style.width = cw + 'px';
@@ -51,6 +55,8 @@
     ctx.imageSmoothingEnabled = false;
   }
   window.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', fit);
   window.addEventListener('orientationchange', fit);
 
   /* ------------------------------------------------------------ 游戏对象 --- */
@@ -371,8 +377,8 @@
     var save = G.Save.load();
 
     // 菜单保持静音，在玩家操作时解锁浏览器音频。
-    G.Input.bind(canvas);
     G.Touch?.bind(fit);
+    G.Input.bind(canvas);
     function unlockSound() {
       if (G.Sfx.enabled && G.Sfx.ctx && G.Sfx.ctx.state === 'suspended') G.Sfx.ctx.resume().catch(function () {});
     }

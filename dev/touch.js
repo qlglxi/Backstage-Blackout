@@ -75,3 +75,40 @@ test('桌面不启用虚拟按键，触屏教学提示改用节拍',()=>{
   assert.equal(G.Touch.enabled,false);assert.equal(G.Tutorial.mobilePage('beat'),undefined);
   assert.match(G.Tutorial.mobilePage('music').lines[1],/点节拍/);
 });
+
+test('触屏笔记本小窗优先键鼠，触屏后可用鼠标或按键无缝返回',()=>{
+  const env=H.buildSandbox(),win=env.sandbox.window,d=win.document;
+  win.innerWidth=840;win.innerHeight=510;win.navigator={maxTouchPoints:10};
+  win.matchMedia=q=>({matches:q==='(pointer: fine)'});
+  const G=H.loadGame(env);assert.equal(G.Touch.enabled,false);
+  win.innerWidth=580;d.dispatch('resize');assert.equal(G.Touch.enabled,false);
+  function el(){
+    return {style:{setProperty(){}},classList:{add(){},remove(){}},dataset:{},
+      append(){},querySelector(){return el();},addEventListener(){},
+      getBoundingClientRect(){return {left:0,top:0,width:580,height:510};}};
+  }
+  d.body=el();d.documentElement=el();d.createElement=el;
+  d.dispatch('pointerdown',{pointerType:'touch'});assert.equal(G.Touch.enabled,true);
+  G.Input.pointer.down=true;G.Touch.axis={x:1,y:0,len:1};
+  d.dispatch('pointermove',{pointerType:'mouse',movementX:5});
+  assert.equal(G.Touch.enabled,false);assert.equal(G.Input.pointer.down,false);
+  assert.equal(G.Input.axis().len,0);assert.equal(env.elements.game.style.left,'');
+  d.dispatch('pointerdown',{pointerType:'touch'});assert.equal(G.Touch.enabled,true);
+  d.dispatch('keydown',{code:'KeyW'});assert.equal(G.Touch.enabled,false);
+  assert.equal(G.Input.axis().y,-1);
+});
+test('电脑分屏、全屏、宽屏及高像素密度都等比适配且鼠标坐标准确',()=>{
+  const env=H.buildSandbox(),win=env.sandbox.window,G=H.loadGame(env),cv=env.elements.game;
+  for(const [w,h,scale] of [[720,780,2],[1366,768,1.25],[3440,1440,1],[3840,2160,2],[960,450,1]]){
+    Object.assign(win,{innerWidth:w,innerHeight:h,devicePixelRatio:scale});
+    win.document.dispatch('fullscreenchange');
+    const rect=cv.getBoundingClientRect();
+    assert.ok(rect.width<=w&&rect.height<=h);
+    assert.ok(Math.abs(rect.height-rect.width*9/16)<1);
+    assert.ok(rect.width===w||Math.abs(h-rect.height)<1);
+    assert.ok(cv.width<=2560);
+    cv._fire('mousemove',{clientX:rect.width*.25,clientY:rect.height*.75});
+    assert.ok(Math.abs(G.Input.pointer.x-416)<.01&&Math.abs(G.Input.pointer.y-702)<.01);
+    assert.equal(G.Touch.enabled,false);
+  }
+});

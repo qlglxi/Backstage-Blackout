@@ -4,6 +4,12 @@
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
+## v0.4.2 · 电脑和手机共用一个入口
+
+[星石之塔 · 自适应试玩](https://xingshi-tower.surge.sh/)　·　[GitHub 备用入口](https://qlglxi.github.io/Backstage-Blackout/)
+
+电脑浏览器根据窗口和全屏尺寸等比缩放，拖动窗口不会切换操作方式。触屏电脑可点屏幕启用摇杆，移动鼠标到游戏画面或按 WASD 即可切回键鼠。普通链接自动判断，带 mobile 参数的链接保留手动指定模式。
+
 ## v0.4.1 · 手机操作
 
 手机浏览器打开试玩页即可。建议横屏，左手拖动摇杆，右手点按技能或滑步。默认瞄准并攻击视野内最近的无遮挡敌人。拖动「攻击」可以手动指定方向，「自动开」可切换为手动开火。两圈重合时点「节拍」，长音要按住。支援键在编入后排后出现。竖屏提供大字对话、技能名称和状态栏。

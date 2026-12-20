@@ -7,10 +7,47 @@
   const phone=G.Touch={enabled:false,axis:null,bind,bounds,place,reset,sync};
 
   function bind(fit){
-    const query=String(window.location?.search||'');
-    if(/[?&]mobile=0\b/.test(query)||!(/[?&]mobile=1\b/.test(query)||(window.navigator?.maxTouchPoints>0&&Math.min(window.innerHeight,window.innerWidth)<900)||window.matchMedia?.('(pointer: coarse)').matches))return;
-    phone.enabled=true;
-    document.documentElement.classList.add('mobile');
+    const forced=/[?&]mobile=([01])(?:&|$)/.exec(window.location?.search||'');
+    const coarse=window.matchMedia?.('(pointer: coarse)');
+    const fine=window.matchMedia?.('(pointer: fine)');
+    // Window size is not an input device. A touchscreen laptop may have a mouse as primary.
+    const preferred=()=>!!(coarse?.matches||(!fine?.matches&&window.navigator?.maxTouchPoints));
+    function select(touch){
+      if(touch===phone.enabled)return;
+      I.clear();
+      if(touch){
+        if(!root)create();
+        document.documentElement.classList.add('mobile');
+        root.hidden=false;
+      }else{
+        root.hidden=true;
+        document.documentElement.classList.remove('mobile');
+        const style=document.getElementById('game').style;
+        style.pointerEvents=style.top=style.left='';
+      }
+      phone.enabled=touch;
+      mode='';lastRun=null;
+      fit();
+    }
+    select(forced?forced[1]==='1':preferred());
+    if(forced)return;
+    // Use actual input to override the initial media query. Ignore compatibility mouse events.
+    window.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'||e.pointerType==='pen')select(true);
+      else if(e.pointerType==='mouse'&&!held.size&&!e.target?.closest?.('#touchUI'))select(false);
+    },true);
+    window.addEventListener('pointermove',e=>{
+      if(phone.enabled&&e.pointerType==='mouse'&&(e.movementX||e.movementY)&&
+         !held.size&&!e.buttons&&!e.target?.closest?.('#touchUI'))select(false);
+    },true);
+    window.addEventListener('keydown',e=>{
+      if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&
+         /^(Key[WASDQERTCVP]|Arrow(Up|Down|Left|Right)|Space|Shift(Left|Right)|Tab)$/.test(e.code)&&
+         !e.target?.closest?.('input,textarea,select,[contenteditable]'))select(false);
+    },true);
+    coarse?.addEventListener?.('change',()=>select(preferred()));
+  }
+  function create(){
     root=document.createElement('section');root.id='touchUI';
     root.innerHTML='<div class="mtBar"></div><div class="mtDetail"><b></b><meter min="0" max="100"></meter><span></span><p></p></div><div class="mtTip"></div><div class="mtDeck"><div class="mtStick" data-key="walk" aria-label="移动摇杆"><i></i></div><div class="mtLeft"></div><div class="mtRight"></div></div><div class="mtPanel"></div>';
     document.body.append(root);
@@ -38,11 +75,10 @@
     });
     window.addEventListener('orientationchange',reset);
     window.addEventListener('resize',reset);
-    window.visualViewport?.addEventListener('resize',fit);
     document.addEventListener('visibilitychange',reset);
   }
   function bounds(){
-    if(!root)return;
+    if(!phone.enabled)return;
     const box=root.getBoundingClientRect(),port=box.height>box.width;
     const space=port?Math.min(box.height*.52,360):0;
     return {x:box.left,y:box.top,w:box.width,h:box.height-space,port};
@@ -54,7 +90,7 @@
     root.style.setProperty('--edge',Math.ceil(top+h)+'px');
   }
   function reset(){
-    if(!root)return;
+    if(!phone.enabled)return;
     for(const id of held.keys())up({pointerId:id});
     phone.axis=null;burst=0;I.pointer.down=false;
   }
@@ -119,7 +155,7 @@
   const prompts={combat:'拖动摇杆移动，自动攻击附近的怪物',swap:'点「换人」让爱音上场',dash:'拖动摇杆，点「滑步」闪避',skills:'依次点「技能」和「舞台」',beat:'双圈重合时点「节拍」',ult:'点「终演」，合圈时点「节拍」续斩'};
   function label(el,str){if(el.textContent!==str)el.textContent=str;}
   function sync(game){
-    if(!root)return;
+    if(!phone.enabled)return;
     const r=game.run, t=r?.tutorial, page=t&&G.Tutorial.mobilePage(t.step);
     let next='hidden';
     if(!document.querySelector('dialog[open]')&&!G.BossStudio.isOpen()){

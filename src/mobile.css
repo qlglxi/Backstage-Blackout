@@ -1,3 +1,25 @@
+/* Desktop keeps the full arena centered even in split views and ultrawide windows. */
+html:not(.mobile) body{height:100dvh;background:radial-gradient(ellipse at 50% 50%,#221b32,#0a0910 80%)}
+html:not(.mobile) #game{flex:none;touch-action:none}
+html:not(.mobile) #twDirector .mtTranscript{display:none}
+html:not(.mobile) :is(#tower,#ringPlan,#ringChapters,#twDirector,#mapleAlbum,#game-settings,#save-tools){
+  box-sizing:border-box;max-height:96dvh;overscroll-behavior:contain;overflow:auto
+}
+html:not(.mobile) #twDirector .tdMaple .tdScreen{margin:auto;width:min(100%,calc((96dvh - 116px)*16/9))}
+@media(max-width:940px),(max-height:530px){
+  html:not(.mobile) #twDirector .tdMaple .tdScreen{width:min(100%,calc((96dvh - 100px)*16/9))}
+  html:not(.mobile) #twDirector .tdMaple :is(header,footer){flex-wrap:wrap}
+  html:not(.mobile) #twDirector .tdMaple select{min-width:100px}
+  html:not(.mobile) #tower header{flex-wrap:wrap}
+  html:not(.mobile) #tower .shell{padding:14px}
+}
+@media(max-width:640px){
+  html:not(.mobile) #tower .team{gap:8px}
+  html:not(.mobile) #tower .team .member{flex-direction:column;gap:4px;text-align:center}
+  html:not(.mobile) #chapter-one .store-caption{position:static;font-size:14px;padding:10px}
+  html:not(.mobile) #chapter-one #store-door{height:32%}
+}
+
 /* The arena keeps its original world coordinates. Only the phone controls reflow. */
 .mobile body{background:radial-gradient(ellipse at 70% 10%,#40202d,transparent 65%),#100f18;overscroll-behavior:none}
 .mobile #game{position:fixed;touch-action:none;-webkit-touch-callout:none}
