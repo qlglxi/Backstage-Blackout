@@ -32,6 +32,7 @@
     const guitar=run.charId==='anon';
     const seconds=Math.min(guitar?0.43:0.29,Math.max(0.075,run.weaponCd));
     animate(angle,beat,seconds,false);
+    if(run.char().look){G.TowerMotion.sound(run.char(),beat);return beat;}
     if(guitar){
       G.Sfx.noise({dur:beat===3?0.16:0.09,freq:[0,1400,2000,850][beat],gain:0.16});
       G.Sfx.blip({type:'sawtooth',f0:[0,294,392,220][beat],f1:beat===3?82:147,dur:0.12,gain:0.085});
@@ -216,7 +217,14 @@
       brush.clearRect(0,0,layer.width,layer.height);
       brush.save();
       brush.scale(unit,unit);brush.translate(radius,radius);
-      if(guitarMode)guitar(brush,p);else keys(brush,p);
+      if(G.Armory.active(run)){
+        const a=guitarMode?(p.state==='attack'&&!p.stage?P.atkAng:p.swing):-p.side*.15;
+        const x=guitarMode?cos(a)*9*p.gesture:p.side*4,y=-4+(guitarMode?sin(a)*7:-2)*p.gesture;
+        for(const s of [-1,1])arm(brush,4*s,-11,x+s*cos(a)*5,y+s*sin(a)*5,guitarMode);
+        brush.save();brush.translate(x,y);brush.rotate(a);
+        G.Armory.paint(brush,guitarMode?8:9,run.char().color,p.gesture);
+        hand(brush,-5,0);hand(brush,5,0);brush.restore();
+      }else if(guitarMode)guitar(brush,p);else keys(brush,p);
       brush.restore();
       slice(0,top);
     }

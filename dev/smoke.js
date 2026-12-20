@@ -2,7 +2,7 @@
  * dev/smoke.js —— 无头自检（Node 直接跑，不需要浏览器）
  *
  * 用法：
- *   node dev/smoke.js
+ *   node <盘符>:\916\games\bangdream-zombies\dev\smoke.js
  *
  * 它做六件事：
  *   1. 把所有 src/*.js 按 index.html 的顺序加载（抓语法错、引用错）
@@ -1387,9 +1387,11 @@ section('菜单输入（回归：曾因 endFrame 早于 draw 导致点不动）'
 try {
   G.game.toMenu();
   const ctxStub = env.elements.game.getContext('2d');
+  G.Save.data.tower=G.Tower.validate();
+  G.Save.data.seen.chapter1=false;
   G.UI.draw(ctxStub, G.game, null);          // 先画一帧，让 UI 记录下按钮命中区
-  ok(G.UI.lastHit.length >= 6, '主菜单记录了 ' + G.UI.lastHit.length + ' 个按钮命中区');
-  const rect = G.UI.lastHit[0];
+  ok(G.UI.lastHit.length === 5, '主菜单记录了 ' + G.UI.lastHit.length + ' 个按钮命中区');
+  const rect = G.UI.lastHit[1];
   const viewport = env.elements.game.getBoundingClientRect();
   // 走真实入口：canvas 的 mousedown 监听器（Input.bind 注册的那一个）
   env.elements.game._fire('mousedown', {
@@ -1398,8 +1400,9 @@ try {
     preventDefault() {}
   });
   G.UI.draw(ctxStub, G.game, null);           // 绘制期间消费输入（真实主循环也是这个顺序）
-  ok(G.game.screen === 'play', '点「开始游戏」能进游戏（screen=' + G.game.screen + '）');
+  ok(G.game.screen === 'play', '点「新手教程」能进游戏（screen=' + G.game.screen + '）');
   ok(G.game.run && G.game.run.time === 0, '进游戏后 run 已重置');
+  ok(G.game.run.tutorial && G.game.run.charId==='sakiko','祥子首发进入教程');
   G.Input.endFrame();
   G.game.toMenu();
 } catch (e) {

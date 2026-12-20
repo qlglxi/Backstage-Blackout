@@ -246,9 +246,14 @@
     bossFrames[key] = false;
     var image = new window.Image();
     image.onload = function () {
-      if (image.naturalWidth !== 96 || image.naturalHeight !== 96) return;
+      if (!candidate.maple && (image.naturalWidth !== 96 || image.naturalHeight !== 96)) return;
       var base = makeCanvas(96, 80);
-      base.getContext('2d').drawImage(image, 0, 8, 96, 80, 0, 0, 96, 80);
+      if(candidate.maple){
+        // 原图留有透明边，按鞋底对齐 80 像素高的战斗画布。
+        const ctx=base.getContext('2d');
+        ctx.imageSmoothingQuality='high';
+        ctx.drawImage(image,0,34,image.naturalWidth,1202,6,0,84,80);
+      }else base.getContext('2d').drawImage(image, 0, 8, 96, 80, 0, 0, 96, 80);
       cache[key] = spriteEntry(base, null);
       bossFrames[key] = true;
     };
@@ -371,6 +376,7 @@
     SIZE: SIZE,
     PAL_OF: PAL_OF,     // 暴露出去，好让 dev/smoke.js 直接按它校验点阵字符（加新精灵不用改自检）
 
+    register: function (id,canvas) { cache[id] = spriteEntry(canvas,null); },
     preloadBoss: preloadBoss,
     enemySprite: function (definition) {
       var candidate = definition.bossLook;

@@ -41,6 +41,14 @@
   let ready = false;
   function mount() {
     ready = true;
+    // 爬塔脚本在图鉴之后加载，首次打开时加入单独页签。经典卡池仍使用原始升级表。
+    if(G.Tower){
+      sections.push(["爬塔专属",G.Tower.extras,"仅在星石之塔出现。两位出战队员的专属卡都可抽取。"]);
+      G.Tower.extras.forEach((item,index)=>{
+        const ch=G.CHARS[item.star],owner=ch.short,tags=["爬塔"];
+        rows.push({item,index,grade:item.rarity,owner,tags,type:3,search:[ch.name,owner,item.name,item.desc,"爬塔","T"+String(index+1).padStart(2,"0")].join(" ").toLowerCase()});
+      });
+    }
     root.innerHTML = `
       <header>
         <div class="ug-title"><div><small>BACKSTAGE BLACKOUT</small><h1 id="guide-title">强化图鉴</h1></div>
@@ -60,6 +68,7 @@
     const $ = selector => root.querySelector(selector);
     const nav = $('nav'), input = $('input'), body = $('.ug-body');
     const [theme, grade, owner] = root.querySelectorAll('select');
+    if(G.Tower)for(const f of G.Tower.floors)owner.add(new Option(G.CHARS[f.id].short+"专属"));
     const bars = [16,26,36,20,42,58,24,15,34,46,26,12,23,39,58,70,43,22,33,48,29,13,25,44,27,14,21,35,23,10];
     $('.ug-eq').innerHTML = bars.map(h => '<i style="height:' + h + 'px"></i>').join('');
     const categories = new Set(themes.map(t => t[0]));
@@ -85,23 +94,23 @@
     });
     function render() {
       Array.from(nav.children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === tab + 1)));
-      owner.disabled = grade.disabled = tab > 0;
+      owner.disabled = grade.disabled = tab === 1 || tab === 2;
       const words = input.value.toLowerCase().trim().split(/\s+/);
       const matches = row => {
         const t = theme.value;
         if (t === 'new') return !!row.item.event;
         if (t === 'base') return row.type === 0 && !row.item.event;
-        if (t === 'owned') return G.game.screen === 'play' && row.type === 0 && G.game.run.upgradeStacks[row.item.id];
+        if (t === 'owned') return G.game.screen === 'play' && (row.type === 0 || row.type === 3) && G.game.run.upgradeStacks[row.item.id];
         if (t === '滑步' && row.item.theme === '精准滑步') return true;
         if (t === '定时' && row.item.theme === '节拍') return true;
         return !t || row.tags.includes(t) || row.item.desc.includes(t);
       };
       const list = rows.filter(r => (tab < 0 || tab === r.type) &&
         matches(r) && (!grade.value || grade.value === r.grade) &&
-        (!owner.value || (r.type === 0 && owner.value.startsWith(r.owner))) && words.every(w => r.search.includes(w)));
+        (!owner.value || ((r.type === 0 || r.type === 3) && owner.value.startsWith(r.owner))) && words.every(w => r.search.includes(w)));
       const counts = grades.map(g => rarity[g] + ' ' + list.filter(r => r.grade === g).length);
       $('.ug-count').textContent = '显示 ' + list.length + ' / ' + tabs[tab + 1][1].length + ' 项' +
-        (tab <= 0 ? '　·　升级卡　' + counts.join('　') : '');
+        (tab <= 0 || tab===3 ? '　·　卡片　' + counts.join('　') : '');
       body.replaceChildren();
       if (!list.length) body.innerHTML = '<p class="ug-empty">没有符合条件的强化。换个关键词或点击重置。</p>';
       sections.forEach(([title, , tip], type) => {
@@ -113,12 +122,12 @@
         for (const { item: u, index, owner: who, grade: key, tags } of entries) {
           const card = document.createElement('article');
           card.className = 'ug-' + key;
-          const prefix = ['C','P','S'][type] + String(index + 1).padStart(2,'0');
+          const prefix = ['C','P','S','T'][type] + String(index + 1).padStart(2,'0');
           const cost = type === 1 ? u.cost + ' 金币起 · 每级涨 ' + u.costStep : type === 2 ? u.price + ' 金币' : '';
           const cap = type === 2 ? '限购 1 次' : type === 1 ? '上限 ' + u.max + ' 级' :
             u.event ? '单次解锁' : u.id === 'heal' ? '即时生效' : u.max ? '上限 ' + u.max + ' 层' : '不限层数';
           const rank = type === 1 && G.Save ? G.Save.levelOf(u.id) :
-            type === 0 && G.game && G.game.screen === 'play' ? G.game.run.upgradeStacks[u.id] : 0;
+            (type === 0 || type === 3) && G.game && G.game.screen === 'play' ? G.game.run.upgradeStacks[u.id] : 0;
           const badges = [who === '通用' ? '' : who + '专属', ...tags, cost].filter(Boolean);
           card.innerHTML = `<div class="ug-head"><code>${prefix}</code><h3>${u.name}</h3><strong>${rarity[key]}</strong></div>
             <p>${u.desc.replace(/^【(爱音|祥子)】/, '')}</p>
@@ -152,3 +161,4 @@
   };
   if (standalone) G.Guide.open();
 })();
+

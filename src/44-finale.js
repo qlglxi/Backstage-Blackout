@@ -3,7 +3,7 @@
   'use strict';
   const G=window.G,P=G.Player,tau=2*Math.PI;
   const radius=160, slow=.25, first=3, fastest=.4, windowSec=.16;
-  const name=id=>id==='anon'?'绯弦瞬闪':'星穹返奏';
+  const name=id=>G.CHARS[id]?.moves?.[3]||(id==='anon'?'绯弦瞬闪':'星穹返奏');
   const clamp=t=>Math.max(0,Math.min(1,t));
   const within=(f,p)=>(p.x-f.x)**2+(p.y-f.y)**2<=radius*radius;
   function timeScale(r,p){
@@ -45,6 +45,8 @@
     const s=r.musicScene;
     if(!s||r.ended||r.phase!=='wave'||P.dead||r.kasumiHold||r.finale||G.game.paused)return false;
     if(!s.charged){r.toastMsg('双圈重合按空格 · 终演 '+s.energy+'%',G.C.gold);return false;}
+    if(r.tower?.ultimate)return false;
+    if(r.char().look)return G.TowerCombat.ultimate(r);
     const blink=r.charId==='anon',z=blink&&nextTarget(null);
     if(blink&&!z){r.toastMsg('暂无目标 · 能量保留',G.C.gold);return false;}
     const f={x:P.x,y:P.y,safeX:P.x,safeY:P.y,t:0,base:r.char().dmg*r.stats.dmgMul,blink,
@@ -55,8 +57,8 @@
       P.slideT=P.vx=P.vy=0;P.walking=false;
       slash(r,f,z);
       // 首击可以跨越整个场地，直接切到爱音所在的位置。
-      r.cam.x=G.clamp(P.x-G.CFG.VW/2,0,G.CFG.ARENA_W-G.CFG.VW);
-      r.cam.y=G.clamp(P.y-G.CFG.VH/2,0,G.CFG.ARENA_H-G.CFG.VH);
+      r.cam.x=G.clamp(P.x-r.vw/2,0,G.CFG.ARENA_W-r.vw);
+      r.cam.y=G.clamp(P.y-r.vh/2,0,G.CFG.ARENA_H-r.vh);
       r.view.ready=false;
     }else G.Acts.animate(-Math.PI/2,3,.46,true);
     chord(blink?330:196);
@@ -332,3 +334,4 @@
   }
   G.Finale={name,cast,update,ground,draw,tap,cue,timeScale,hurt,finish};
 })();
+

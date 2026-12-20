@@ -90,7 +90,7 @@ async function main() {
   const browser = findBrowser();
   const profile = path.join(require('os').tmpdir(), 'bdz-shot-profile');
   const pagePath = path.join(ROOT, 'index.html').replace(/\\/g, '/');
-  const url = 'file:///' + pagePath;
+  const url = 'file:///' + pagePath + (process.argv.includes('--comic') ? '' : '#menu');
 
   console.log('浏览器：' + browser);
   console.log('页面：' + url);

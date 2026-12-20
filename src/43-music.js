@@ -198,7 +198,7 @@
     s.chargePulse=Math.max(0,s.chargePulse-dt*4.5);
     finishHold(r,s,dt);
     const next=index(r.wave,s.config.first);
-    if(next!==s.card.id||local.get(next)?.audio!==s.card.audio){
+    if(!s.lesson && (next!==s.card.id||local.get(next)?.audio!==s.card.audio)){
       const bar=240/s.card.bpm;
       if(s.change===null){
         s.change=Math.ceil((s.time-0.00001)/bar)*bar;
@@ -267,6 +267,8 @@
     const note=tick===cut?noteAt(s.nextCard,0):noteAt(s.card,tick);
     if(!note||tick<=s.last||Math.abs(tick-at)>1)return;
     const delta=(at-tick)*30000/s.card.bpm;
+    // 练习时抢拍不吃掉即将到来的音符。
+    if(s.lesson && delta>GOOD_MS){s.feedback=.2;s.verdict='再等一下';return;}
     s.last=tick;
     s.feedback=0.28;
     if(Math.abs(delta)>GOOD_MS+1e-7){
@@ -377,7 +379,7 @@
   function cueColor(n){
     return n?.type==='hold'?'#ffcf54':n?.type==='run'?'#5ff3dc':'#80dfff';
   }
-  function drawBeatRing(c,s){
+  function drawBeatRing(c,s,zoom=G.CFG.ZOOM){
     if(s.charged)return;
     const pos=position(s),n=nextCue(s,pos),radius=beatRadius;
     const preview=n&&nextCue(s,pos,n.tick);
@@ -387,7 +389,7 @@
     const onBeat=!s.hold&&Math.abs(ms)<=PERFECT_MS;
     c.save();
     c.translate(G.Player.x,G.Player.y+beatCenterY-G.Player.holdLift);
-    c.scale(1/G.CFG.ZOOM,1/G.CFG.ZOOM);
+    c.scale(1/zoom,1/zoom);
     c.lineCap='round';c.lineJoin='round';
     function ring(r,width,color,alpha,fraction=1){
       if(fraction<=0)return;
@@ -506,9 +508,9 @@
     const n=nextCue(s,position(s));
     if(r.finale)G.Finale.cue(c,r);
     const hint=s.charged||r.finale?'':n?.hint||(s.feedback?s.verdict:s.total===0?'空格充能':'');
-    if(hint){
+    if(hint && (!r.tutorial || r.tutorial.rhythm)){
       // 文字贴着判定圈外侧。靠近下边缘时改到头顶，避开身体。
-      const cy=player.y+(beatCenterY-G.Player.holdLift)*G.CFG.ZOOM;
+      const cy=player.y+(beatCenterY-G.Player.holdLift)*r.zoom;
       const y=cy+beatRadius+36<G.CFG.VIEW_H?cy+beatRadius+29:cy-beatRadius-12;
       text(hint,G.clamp(player.x,62,G.CFG.VIEW_W-62),y,21,n?.hint?cueColor(n):s.chargePulse?'#fff4ae':C.white,'center',116);
     }
@@ -537,6 +539,8 @@
     }
     text('战斗合拍 ×4  '+card.effect,124,147,15,accent,'left',292);
     const title=s.change!==null?'下小节换曲':card.audio?card.title:card.name;
+    if(r.tower&&!r.tutorial)text(G.Field.status(r),20,223,15,r.tower.field.fuel>0?'#ffdb7b':r.tower.floor.color,'left',415);
+    if(r.tower)text((G.Armory.active(r)?G.Armory.alt(r.char()):G.Armory.primary(r.char())).name+'　'+(r.char().look?G.Instruments.status(r):G.Signature.status(r)),20,199,15,r.char().color,'left',415);
     text(title+'  ·  '+(S.enabled?Math.round(card.bpm)+' BPM':'M 开声音'),20,175,15,C.white,'left',394);
     c.restore();
   }

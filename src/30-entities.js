@@ -97,6 +97,7 @@
       }
       Player.slideT = SLIDE_DURATION;
       Player.slideCd = 2.2 * (run.stats.slideCdMul || 1);
+      if(run.tower)G.Support.event(run,'slide');
       G.Music.action(run);
       Player.slideRewarded = false;
       Player.vx = Player.vy = 0;
@@ -133,7 +134,10 @@
         // 二次缓出。按剩余距离作差，帧率变化时也会滑出相同距离。
         var before = Player.slideT / SLIDE_DURATION;
         Player.slideT = Math.max(0, Player.slideT - dt);
-        if (Player.slideT < 1e-8) Player.slideT = 0;
+        if (Player.slideT < 1e-8) {
+          Player.slideT=0;
+          if(run.tower&&run.charId==="anon"&&G.Signature.level(run,8,3))G.Signature.pick(run,1);
+        }
         var after = Player.slideT / SLIDE_DURATION;
         var distance = SLIDE_RANGE * (before * before - after * after);
         var steps = Math.ceil(distance / Player.r);
@@ -147,8 +151,9 @@
       var ax = G.Input.axis();
       var char = run.char();
       var spd = char.speed * run.stats.speedMul * G.Riffs.factor(run,'speed') * (run.musicScene?.grade.moveSpeed || 1);
+      if(run.tower?.support?.haste>0)spd*=1.25;
       var targetVx = ax.x * spd, targetVy = ax.y * spd;
-      var accel = 16;   // 加减速系数，给一点点惯性，手感不至于太"硬"
+      var accel = run.tower?.field?.ice ? (ax.len ? 5 : 1.6) : 16;   // 加减速系数，给一点点惯性，手感不至于太"硬"
       Player.vx = G.lerp(Player.vx, targetVx, clamp(accel * dt, 0, 1));
       Player.vy = G.lerp(Player.vy, targetVy, clamp(accel * dt, 0, 1));
       if (Math.abs(Player.vx) < 1) Player.vx = 0;
@@ -188,11 +193,12 @@
     },
 
     /** 受到伤害：先扣护盾，再扣血 */
-    hurt: function (run, amount) {
+    hurt: function (run, amount, trap) {
       if (Player.dead || run.kasumiHold || run.finale?.blink) return 0;
       if (Player.god) return 0;              // 调试/自检用的无敌开关
       if (Player.hurtCd > 0) return 0;
       if (amount > 0 && Player.avoidHit(run)) return 0;
+      if(amount>0&&run.tower&&G.Support.guard(run))return 0;
       /* 「滑步闪避」：有概率完全免伤。先判定再设冷却 —— 闪中只上 0.12 秒短冷却，
          免得连闪时音效刷屏，也不让闪避白白吃掉那 0.34 秒的无敌时间。 */
       if (run.stats.dodge && Math.random() < run.stats.dodge) {
@@ -225,6 +231,12 @@
         }
       }
       dmg -= absorbed;
+      if(run.tutorial)dmg=Math.max(0,Math.min(dmg,run.hp-1));
+      if(run.tower?.report){
+        const a=run.tower.report,loss=Math.min(Math.max(0,run.hp),dmg);
+        a.lost+=loss;a.shield+=absorbed;
+        if(trap)a.trapLost+=loss;
+      }
       Player.hp -= dmg;
       if (dmg > 0) G.Music.breakCombo(run);
       if (dmg > 0 || absorbed > 0) G.Finale.hurt(run);
@@ -314,11 +326,12 @@
         ctx.fillRect(-22, 4, 14, 1);
         ctx.restore();
       }
-      if (run.musicScene) {
-        if (!run.finale) G.Music.drawBeatRing(ctx,run.musicScene);
+      if (run.musicScene && (!run.tutorial || run.tutorial.rhythm)) {
+        if (!run.finale) G.Music.drawBeatRing(ctx,run.musicScene,run.zoom);
         if (run.musicScene.grade.letter === 'S') G.Music.drawAura(ctx,run.musicScene);
       }
-      G.Acts.draw(ctx,run,pose);
+      if (char.look) G.TowerMotion.player(ctx,run,pose);
+      else G.Acts.draw(ctx,run,pose);
 
       // 回旋斩光环
       if (Player.skillT > 0 && char.skill.id === 'spin') {
@@ -352,6 +365,7 @@
 
   /* ============================================================ 保镖池 ==== */
 
+  var spawnSerial = 0;
   var Zombies = {
     list: [],
     pool: [],
@@ -371,6 +385,7 @@
       if (elite) {
         hpMul *= W.eliteMul.hp;
       }
+      z.spawnId=++spawnSerial;z.stars=z.ice=z.starEnd=z.iceEnd=z.echoEnd=z.frostBurstEnd=z.iceGiftEnd=z.fireworkEnd=0;
       z.def = def;
       z.x = x; z.y = y;
       z.vx = 0; z.vy = 0;
@@ -409,6 +424,7 @@
       z.spotCd = def.spotCd ? rnd(1.1, 3.2) : 0;
       z.spot = null;
       z.spotsRemaining = 0;
+      z.armed = false; z.patternStep = 0; z.cue = null; z.motion = null; z.stepDX = z.stepDY = 0;
       z.performance = null;
       z.performanceCd = def.performance ? def.performance.open : 0;
       z.bossLift = 0;
@@ -437,11 +453,12 @@
       });
       run.kills++;
       G.Riffs.emit(run,'kill',z);
+      if(run.tower)G.Support.event(run,'kill');
       if (run.encore) G.Encore.scoreKill(run, z);
       run.stats.lifesteal > 0 && (run.hp = Math.min(run.stats.hpMax, run.hp + run.stats.lifesteal));
       // 掉落
       var i;
-      if (!run.practice) {
+      if (!run.practice && !run.tutorial) {
         var orbs = z.isBoss ? 10 : (z.elite ? 4 : 1);
         for (i = 0; i < orbs; i++) {
           G.Pickups.spawnOrb(z.x + rnd(-10, 10), z.y + rnd(-10, 10), Math.max(1, Math.round(z.xp / orbs)));
@@ -458,6 +475,7 @@
       if (z.isBoss) {
         fx.addFlash(0.26, '#e6ece5');
         run.bossAlive = null;
+        if (run.tower && z.def.guardian) G.Tower.awaken(run);
         G.Sfx.boss();
       }
       // 「余音绕梁」：击杀时炸开一圈。
@@ -912,7 +930,9 @@
     }
 
     /* --- AI --- */
-    if (def.ai === 'kasumi') {
+    if (def.ai === 'rift') {
+      if (!G.TowerCombat.think(z,run,dt,d,canSee)) stepToward(z,p,spd,dt);
+    } else if (def.ai === 'kasumi') {
       updateKasumi(z, run, dt, d, canSee, spd);
     } else if (def.ai === 'performance') {
       if (!G.CharacterBosses.update(z, run, dt, d, canSee)) stepToward(z, p, spd, dt);
@@ -921,7 +941,8 @@
       if (canSee && d < def.shotRange && z.shotCd <= 0) {
         z.shotCd = def.shotCd * rnd(0.85, 1.2);
         var a = G.angleTo(z.x, z.y, p.x, p.y);
-        G.Bullets.spawnEnemy(z.x, z.y - 10, Math.cos(a) * def.shotSpeed, Math.sin(a) * def.shotSpeed, def.shotDmg * G.WAVES.dmgMul(run.wave), z);
+        if(def.rift) G.TowerCombat.volley(run,z,a);
+        else G.Bullets.spawnEnemy(z.x, z.y - 10, Math.cos(a) * def.shotSpeed, Math.sin(a) * def.shotSpeed, def.shotDmg * G.WAVES.dmgMul(run.wave), z);
         G.Fx2.burst(z.x, z.y - 10, GUARD_PULSE_COLOR, 5, 50);
         G.Sfx.shootSakiko();
       }
@@ -1130,6 +1151,7 @@
     var moved = Math.hypot(z.x - startX, z.y - startY);
     if (z.state === 'walk' && moved > 0.015) {
       z.walking = true;
+      if(z.def.guardian){ z.stepDX=(z.x-startX)/moved; z.stepDY=(z.y-startY)/moved; }
       z.walkT = (z.walkT + moved / (z.size * 0.7)) % 1;
     }
 
@@ -1205,6 +1227,27 @@
     return 0;
   }
 
+  // 机关与常规攻击共用扣血、破甲、受击反馈。各来源完成命中效果后再结算击杀。
+  Zombies.loseHp = function (z, dmg, run, trap) {
+    const a=run.tower?.report;
+    if(a&&dmg>0&&z.hp>0){
+      const actual=Math.min(z.hp,dmg);
+      a.total+=actual;
+      if(trap){
+        a.trap+=actual;
+        if(z.isBoss)a.bossHits++;
+        if(dmg>=z.hp)a.trapKills++;
+      }
+    }
+    z.hp -= dmg;
+    if (z.armor > 0 && z.hp <= z.hpMax * (z.def.armorBreakAt || 0.5)) {
+      z.armor = 0;
+      G.Fx2.float(z.x, z.y - z.size * 0.7, '装甲破碎', '#ffd24a', 0.9, true);
+      fx.addShake(2.2);
+    }
+    z.flash = 0.16;
+  };
+
   Zombies.damage = function (z, amount, run, showNum, source) {
     if (z.dead) return 0;
     var finale = source === 'finale';
@@ -1212,6 +1255,9 @@
     var crit = !finale && Math.random() < run.stats.crit;
     var dmg = amount * (crit ? run.stats.critMul : 1);
     var direct = showNum !== false && !finale;
+    // 离我远一点！仅命中昆虫时结算，机关、灼烧和连锁不重复放大。
+    if (z.def.insect && (source === 'anon' || (!source && direct && run.charId === 'anon') ||
+        (finale && run.finale?.blink))) dmg *= 1.35;
     // 只对直接命中结算一次节拍倍率，避免连锁伤害再乘一遍。
     if (direct && run.musicScene) dmg *= run.musicScene.grade.mul;
     if (z.isBoss && run.stats.bossDmg) dmg *= 1 + run.stats.bossDmg;
@@ -1232,13 +1278,7 @@
     var protection = direct ? 1 - (run.stats.armourBeat || 0) : 1;
     dmg *= (1 - z.armor * protection) * (1 - coverReduction(z) * protection);
     if (direct && run.riffs) dmg = G.Riffs.emit(run,'hit',{z:z,crit:crit,dmg:dmg * G.Riffs.factor(run,'power')}).dmg;
-    z.hp -= dmg;
-    if (z.armor > 0 && z.hp <= z.hpMax * (z.def.armorBreakAt || 0.5)) {
-      z.armor = 0;
-      G.Fx2.float(z.x, z.y - z.size * 0.7, '装甲破碎', '#ffd24a', 0.9, true);
-      fx.addShake(2.2);
-    }
-    z.flash = 0.16;
+    Zombies.loseHp(z, dmg, run);
     // 「爆音」：命中即点燃（跳伤在 Zombies.update 里按层数结算，这里只负责续时长）
     if (!finale && source !== 'burn' && run.stats.burn) {
       var bl = run.stats.burn;
@@ -1349,6 +1389,7 @@
     ctx.fill();
     ctx.restore();
 
+    if(z.def.guardian) return G.TowerMotion.boss(ctx,z,run,alpha);
     var sprite = Sprites.enemySprite(z.def);
     Sprites.draw(ctx, sprite, z.x, z.y + z.size * 0.34, z.dir, z.walkT, {
       size: z.size, bob: bob, alpha: alpha, step: step
@@ -1394,7 +1435,10 @@
       b.life = opt.life || 1.6;
       b.pierce = opt.pierce || 0;
       b.hitList = [];
+      b.giftHits=null;b.erase=b.third=false;b.invite=null;b.lock = b.leaf = b.slot = null; b.lockId = b.bounces = 0;
+      b.towerInk = null; b.towerRank = null; b.closing = null; b.track = 0;
       b.friendly = opt.friendly !== false;
+      b.attacker = b.friendly && G.game?.run?.tower?.floor?.i===0 ? G.game.run.charId : null;
       b.kind = opt.kind || 'note';
       b.sprite = opt.sprite || '__noteSakiko';
       b.owner = opt.owner || null;      // 敌方弹体记录发射者，避免自伤
@@ -1416,8 +1460,18 @@
     },
 
     update: function (b, run, dt) {
+      if(!b.friendly&&G.Support.active(run,4))return;
       if (run.finale) dt *= G.Finale.timeScale(run, b);
       b.life -= dt;
+      if(b.lock)G.Instruments.steer(b);
+      if(b.erase)for(const e of Bullets.list){
+        if(!e.friendly&&e.life>0&&G.dist2(b.x,b.y,e.x,e.y)<16*16){e.life=0;G.Fx2.spark(e.x,e.y,G.C.pink,4);}
+      }
+      if(b.track > 0){
+        b.track -= dt;
+        var angle = G.angleTo(b.x,b.y,Player.x,Player.y-12);
+        b.vx=G.lerp(b.vx,155*Math.cos(angle),dt*4); b.vy=G.lerp(b.vy,155*Math.sin(angle),dt*4);
+      }
 
       // 音符轻微追踪最近的目标：既有人设味（琴音追着人跑），
       // 也顺手解决"远程在 100px 外命中率只有三成"的手感问题。
@@ -1430,7 +1484,8 @@
           if (hd < td) { td = hd; tgt = hz; }
         }
         if (tgt) {
-          var want = Math.atan2(tgt.y - b.y, tgt.x - b.x);
+          var aimY = b.towerRank===7 ? tgt.y-tgt.size*.3 : tgt.y;
+          var want = Math.atan2(aimY - b.y, tgt.x - b.x);
           var cur = Math.atan2(b.vy, b.vx);
           var diff = want - cur;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1468,16 +1523,30 @@
           for (var i = 0; i < list.length; i++) {
             var z = list[i];
             if (z.dead) continue;
+            if (b.kind==='star-note' && b.lock && z!==b.lock) continue;
             if (b.hitList.indexOf(z) >= 0) continue;
             var rr = z.r + b.r;
             if (G.dist2(sx, sy, z.x, z.y - z.size * 0.3) < rr * rr) {
-              var damage = b.kind === 'riff' ? Zombies.damage(z,b.dmg,run,false,'riff') : Zombies.damage(z,b.dmg,run);
+              // 同一礼盒的散射弹最多两枚直击同一目标，剩余彩球继续向外飞。
+              if(b.giftHits){
+                var count=b.giftHits.get(z.spawnId)||0;
+                if(count>=2)continue;
+                b.giftHits.set(z.spawnId,count+1);
+              }
+              var damage = b.kind === 'riff' ? Zombies.damage(z,b.dmg,run,false,'riff') : Zombies.damage(z,b.dmg,run,true,b.attacker);
+              // 同一拍发出的多枚音弹共享收拍合声，首个有效命中结算一次。
+              if (damage > 0 && b.closing?.heal && !run.ended) {
+                run.hp = Math.min(run.stats.hpMax,run.hp + b.closing.heal);
+                b.closing.heal = 0;
+              }
               if (damage > 0 && b.kind === 'note') {
                 // 「休止符」会一起提高减速力度与时长
                 z.slow = Math.max(z.slow, Math.min(0.78, 0.3 + (run.stats.slow || 0)));
                 z.slowT = Math.max(z.slowT, 0.7 + (run.stats.slowT || 0));
               }
               b.hitList.push(z);
+              if(b.kind==="key-echo")b.lock=null;
+              if (damage>0 && run.tower && b.towerRank!=null && b.slot!=null) G.Instruments.bulletHit(run,b,z);
               /* 「共鸣箱」：还能继续穿透时，下一段伤害更高（跟穿透流联动：穿透越多收益越大） */
               if (run.stats.resonanceBox && b.hitList.length <= b.pierce) {
                 b.dmg *= (1 + 0.15 * run.stats.resonanceBox);
@@ -1498,6 +1567,8 @@
     },
 
     draw: function (ctx, b, run) {
+      if (b.kind==="key-echo"||b.kind==="chord-blade")return G.Signature.projectile(ctx,b);
+      if (b.towerInk) return G.TowerArt.shot(ctx,b);
       if (b.kind === 'kasumi-star') {
         ctx.save();
         ctx.lineWidth = 2;
@@ -1557,7 +1628,7 @@
 
     update: function (run, dt) {
       var p = Player;
-      var pickR = 78 * run.stats.pickMul;
+      var pickR = 78 * run.stats.pickMul * (run.tower?.support?.i===5?1.6:1);
       var i, o, dx, dy, d;
       var keep = [];
 
@@ -1814,7 +1885,7 @@
   };
 
   /* ========================================================= 血量唯一真相源 ====
-     2026-10-13 修：修复实际受伤后生命条不更新的问题。
+     2026-10-13 修：主人反馈「受到伤害的判断没问题，但生命值条不会掉」。
 
      病根与 2026-10-09 那次「护盾形同虚设」是同一个：**同一个概念存了两份变量**。
        · HUD 的血条宽度与「xx / xx」数字读的是 `run.hp`（50-ui.js）

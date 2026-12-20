@@ -126,6 +126,7 @@
     bind: function (canvas) {
       var dialogs = ['save-tools', 'game-settings', 'upgrades', 'decks', 'music-room'].map(function (id) { return document.getElementById(id); });
       window.addEventListener('keydown', function (e) {
+        if (G.TowerUI?.isOpen()||document.getElementById('prologue')?.open||document.getElementById('chapter-one')?.open) return;
         var k = keyName(e);
         var dialog = dialogs.find(function (element) { return element && element.open; });
         if (dialog) {
@@ -139,7 +140,7 @@
         if (k === 'tab' || k === 'space' || k === 'escape' || k.indexOf('arrow') === 0) {
           if (e.preventDefault) e.preventDefault();
         }
-        if (!keys[k]) pressed[k] = true;
+        if (!keys[k] && !e.repeat) pressed[k] = true;
         keys[k] = true;
       });
       window.addEventListener('keyup', function (e) {
@@ -237,6 +238,7 @@
         coins: 0,               // 当前可用金币
         totalCoins: 0,          // 累计获得（只增，展示用）
         totalKills: 0,
+        tower: null,
         bestWave: 1,
         bestTime: 0,
         encoreBest: 0,
@@ -285,6 +287,7 @@
       clean.bossKits = G.BossCatalog.kits(data.bossKits);
       if (G.Decks && G.Decks.validate(data.customDeck)) clean.customDeck = data.customDeck.slice();
       if (G.Pools) G.Pools.restore(data,clean);
+      if (G.Tower && data.tower) clean.tower = G.Tower.validate(data.tower);
       if (G.Music) clean.setlist = G.Music.settings(data.setlist);
       return clean;
     },

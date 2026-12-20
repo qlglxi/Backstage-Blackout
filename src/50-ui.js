@@ -27,16 +27,6 @@
     flashCursor: 0
   };
 
-  var MENU = [
-    { id: 'start', label: '开始游戏（爱音）' },
-    { id: 'startSakiko', label: '开始游戏（祥子）' },
-    { id: 'bossStudio', label: 'Boss 编排与试打' },
-    { id: 'chars', label: '角色介绍' },
-    { id: 'shop', label: '永久强化商店' },
-    { id: 'help', label: '操作与玩法' },
-    { id: 'settings', label: '画面与声音' },
-    { id: 'encore', label: '三分钟返场' }
-  ];
 
   /* ------------------------------------------------------------ 绘制工具 --- */
 
@@ -130,19 +120,22 @@
   /* ----------------------------------------------------------- 悬停/点击 --- */
 
   function beginHit() { ui.hitRects.length = 0; }
-  function addHit(x, y, w, h, cb) { ui.hitRects.push({ x: x, y: y, w: w, h: h, cb: cb }); }
+  function contains(rect,p){
+    return p.x>=rect.x && p.x<=rect.x+rect.w && p.y>=rect.y && p.y<=rect.y+rect.h && (!rect.test || rect.test(p));
+  }
+  function addHit(x,y,w,h,cb,test) { ui.hitRects.push({x,y,w,h,cb,test}); }
   function flushHit() {
     ui.lastHit = ui.hitRects.slice();
     var p = G.Input.pointer;
     ui.hoverId = -1;
     for (var i = 0; i < ui.hitRects.length; i++) {
       var r = ui.hitRects[i];
-      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) ui.hoverId = i;
+      if (contains(r,p)) ui.hoverId = i;
     }
     if (G.Input.wasPressed('click')) {
       for (i = 0; i < ui.hitRects.length; i++) {
         var rr = ui.hitRects[i];
-        if (p.x >= rr.x && p.x <= rr.x + rr.w && p.y >= rr.y && p.y <= rr.y + rr.h) {
+        if (contains(rr,p)) {
           G.Sfx.ui();
           rr.cb();
           break;
@@ -161,183 +154,57 @@
 
   /* --------------------------------------------------------------- 主菜单 --- */
 
-  // 两行标题在离屏画布上按像素绘制，离线打开也不依赖本机字体。
-  var titleArt;
-  function drawWordmark(ctx, x, y) {
-    if (!titleArt) {
-      var letters = {
-        A:['0111110','1111111','1100011','1100011','1111111','1111111','1100011','1100011','1100011'],
-        B:['1111110','1111111','1100011','1100011','1111110','1100011','1100011','1111111','1111110'],
-        C:['0111110','1111111','1100011','1100000','1100000','1100000','1100011','1111111','0111110'],
-        E:['1111111','1111111','1100000','1100000','1111110','1100000','1100000','1111111','1111111'],
-        G:['0111110','1111111','1100011','1100000','1101111','1100111','1100011','1111111','0111110'],
-        K:['1100011','1100011','1100110','1101100','1111000','1111100','1101110','1100111','1100011'],
-        L:['1100000','1100000','1100000','1100000','1100000','1100000','1100000','1111111','1111111'],
-        O:['0111110','1111111','1100011','1100011','1100011','1100011','1100011','1111111','0111110'],
-        S:['0111111','1111111','1100000','1111110','0111111','0000011','0000011','1111111','1111110'],
-        T:['1111111','1111111','0011100','0011100','0011100','0011100','0011100','0011100','0011100'],
-        U:['1100011','1100011','1100011','1100011','1100011','1100011','1100011','1111111','0111110']
-      };
-      titleArt = document.createElement('canvas');
-      titleArt.width = 470;
-      titleArt.height = 146;
-      var c = titleArt.getContext('2d');
-      function line(word, top, size, color, offset) {
-        var unit = 454 / (word.length * 8 - 1);
-        c.fillStyle = color;
-        for (var i=0; i<word.length; i++) {
-          var glyph = letters[word[i]];
-          for (var row=0; row<9; row++) {
-            var slant = 10 - 2*Math.floor(row/2);
-            for (var col=0; col<7; col++) {
-              if (glyph[row][col] === '0') continue;
-              var start = (i*8+col)*unit;
-              c.fillRect(Math.round(start)+slant+offset, top+row*size+offset,
-                Math.round(start+unit)-Math.round(start), size);
-            }
-          }
-        }
-      }
-      line('BACKSTAGE',0,7,'#50386a',5);
-      line('BLACKOUT',70,8,'#712351',4);
-      line('BACKSTAGE',0,7,'#fff8ff',0);
-      line('BLACKOUT',70,8,'#ff8aba',0);
-    }
-    ctx.drawImage(titleArt,x,y);
-  }
-
+  const canvas = document.getElementById('game');
   function drawMenu(ctx, game) {
-    game.drawMenuBackdrop(ctx, ui.t);
-    var p = G.Input.pointer, save = G.Save.data;
-    var move = Number(G.Input.wasPressed('down') || G.Input.wasPressed('s')) -
-      Number(G.Input.wasPressed('up') || G.Input.wasPressed('w'));
-    var confirmMenu = G.Input.wasPressed('enter') && !G.Input.wasPressed('click');
-    var bx = 88, bw = 470, top = 235, stride = 65;
-    function rowHeight(item) { return item.id === 'encore' ? 75 : 56; }
-    // 鼠标静止时保留键盘焦点，避免同时高亮两行。
-    if (move) ui.menuCursor = (ui.menuCursor + move + MENU.length) % MENU.length;
-    else if (p.x !== ui.menuMouseX || p.y !== ui.menuMouseY) {
-      var hover = Math.min(MENU.length - 1, Math.floor((p.y - top) / stride));
-      if (p.x >= bx && p.x <= bx + bw && hover >= 0 &&
-          p.y - top - hover * stride <= rowHeight(MENU[hover])) ui.menuCursor = hover;
+    const room=G.Basement,spots=room.spots,p=G.Input.pointer,key=G.Input.wasPressed;
+    const step=Number(key('down')||key('s'))-Number(key('up')||key('w'));
+    const sideways=Number(key('right')||key('d'))-Number(key('left')||key('a'));
+    const who=p.inside||key('click')?room.hit(p,ui.roomTime||0):-1;
+    if(who>=0&&key('click'))room.talk(who,ui.roomTime||0);
+    const hover=who>=0?-1:p.inside||key('click') ? spots.findIndex(b=>contains(b,p)) : -1;
+    if(ui.menuCursor>=spots.length)ui.menuCursor=0;
+    if(step || sideways){
+      ui.menuKeys=true;
+      if(step)ui.menuCursor=(ui.menuCursor+step+spots.length)%spots.length;
+      else {
+        const target=sideways>0?'shop':'begin';
+        ui.menuCursor=spots.findIndex(b=>b.id===target);
+      }
+    }else if(p.x!==ui.menuMouseX||p.y!==ui.menuMouseY||key('click')){
+      ui.menuKeys=false;
+      if(hover>=0)ui.menuCursor=hover;
     }
-    ui.menuMouseX = p.x;
-    ui.menuMouseY = p.y;
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    function label(value, x, y, size, color, align, mono) {
-      txt(ctx, value, x, y, { size: size, color: color, align: align || 'left',
-        mono: mono, weight: 'bold ', shadow: false });
-    }
-    function rect(x, y, w, h, color) {
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, w, h);
-    }
-    // 海报标题与刻度线
-    var pink = '#ff87bb', blue = '#93d9ff', gold = '#ffdf88', pale = '#f7f4ff';
-    for (var k = 0; k < 9; k++) {
-      var h = [8, 16, 26, 14, 8, 22, 30, 18, 10][k];
-      rect(bx + k * 6, 32 - h / 2, 4, h, k < 5 ? pink : blue);
-    }
-    label('LIVE HOUSE  /  SURVIVAL', bx + 70, 39, 19, '#c8bfdf', 'left', true);
-    drawWordmark(ctx,bx,55);
-    rect(bx, 214, 282, 3, pink);
-    rect(bx + 288, 214, 182, 3, blue);
-
-    // 纵向曲目单。渲染、按键和点击顺序始终与 MENU 对应。
-    var codes = { start: 'ANON', startSakiko: 'SAKIKO', bossStudio: 'BOSS',
-      chars: 'CAST', shop: 'SHOP', help: 'GUIDE', settings: 'CONFIG' };
+    ui.menuMouseX=p.x;ui.menuMouseY=p.y;
+    canvas.style.cursor=hover>=0||who>=0?'pointer':'default';
+    const confirm=key('enter')&&!key('click');
+    room.draw(ctx,ui.roomTime||0,spots[ui.menuKeys?ui.menuCursor:hover]?.id,unlocked(),who);
+    if(!G.Save.storageOK && !G.freePractice)txt(ctx,'本地存储已禁用，进度无法保存',832,913,{size:18,color:C.bad,align:'center'});
     beginHit();
-    for (var i = 0; i < MENU.length; i++) {
-      var it = MENU[i], by = top + i * stride, encore = it.id === 'encore';
-      var bh = rowHeight(it);
-      var hot = ui.menuCursor === i;
-      var accent = encore ? gold : i === 1 ? blue : pink;
-      var ink = hot ? '#170f23' : encore ? gold : pale;
-      var sub = hot ? '#392039' : encore ? gold : '#aba2c1';
-      if (hot) rect(bx + 4, by + 5, bw, bh, '#401c47');
-      rect(bx, by, bw, bh, hot ? accent : encore ? '#372636' : 'rgba(38,33,56,0.92)');
-      rect(bx, by, hot ? 7 : 4, bh, hot ? pale : encore || i < 2 ? accent : '#65557b');
-      if (hot) {
-        for (var d = 0; d < 4; d++) rect(bx + 25 + d * 4, by + bh / 2 - 11 + d * 3, 4, 22 - d * 6, ink);
-      } else {
-        label('0' + (i + 1), bx + 21, by + bh / 2 + 7, 19, sub, 'left', true);
-      }
-      label(it.label, bx + 65, by + bh / 2 + 9, encore ? 28 : 24, ink);
-      if (encore) {
-        label('ENCORE  03:00', bx + bw - 22, by + 30, 19, sub, 'right', true);
-        label('最高分  ' + (save.encoreBest || 0), bx + bw - 22, by + 56, 17, ink, 'right');
-      } else {
-        label(codes[it.id] || '', bx + bw - 22, by + 35, 18, sub, 'right', true);
-      }
-      (function (id, index) {
-        addHit(bx, by, bw, bh, function () {
-          ui.menuCursor = index;
-          menuAction(game, id);
-        });
-      })(it.id, i);
-    }
-
-    // 两名角色保持原始点阵的整数倍缩放，聚光灯跟随开局选择。
-    for (i = 0; i < 2; i++) {
-      var id = i ? 'sakiko' : 'anon', ch = G.CHARS[id];
-      var cx = i ? 1336 : 896, cy = 794;
-      var active = ui.menuCursor === i;
-      var color = i ? blue : pink;
-      ctx.save();
-      ctx.fillStyle = 'rgba(7,5,17,0.67)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 8, 126, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (active) {
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 18;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 4;
-        ctx.stroke();
-      }
-      ctx.restore();
-      var bob = Math.round(Math.sin(ui.t * 2.6 + i * 1.4) * 1.5) * 2;
-      G.Sprites.draw(ctx, id, cx, cy, 1, 0, { size: G.Sprites.get(id).h * 5, bob: bob });
-      label(ch.name, cx, 837, 30, color, 'center');
-      label(ch.title, cx, 873, 20, '#e1dbee', 'center');
-    }
-
-    // 角落保留战绩和存档状态，避免覆盖灯牌和人物。
-    var records = [['最高波次', save.bestWave || 1], ['累计击败', save.totalKills || 0],
-      ['存活纪录', fmtTime(save.bestTime || 0)], ['金币', save.coins || 0]];
-    rect(931, 31, 666, 91, 'rgba(9,7,20,0.82)');
-    for (i = 0; i < records.length; i++) {
-      var rx = 1014 + i * 166;
-      if (i) rect(rx - 83, 49, 2, 56, '#49415a');
-      label(records[i][0], rx, 64, 17, '#c4bad5', 'center');
-      label(String(records[i][1]), rx, 102, 29, i === 3 ? gold : pale, 'center', true);
-    }
-    rect(bx,799,169,43,hovering(MENU.length+2)?'#324e6f':'#1d304d');
-    label('N  音乐场景',bx+84,827,20,'#9de6ff','center');
-    rect(bx + 331, 799, 139, 43, hovering(MENU.length) ? '#684065' : '#30273e');
-    label('U  强化图鉴', bx + 400, 827, 20, pink, 'center');
-    addHit(bx + 331, 799, 139, 43, G.Guide.open);
-    rect(bx + 178,799,144,43,hovering(MENU.length+1)?'#74452f':'#472e32');
-    label('B  选择卡组',bx+250,827,20,'#ffc28b','center');
-    addHit(bx+178,799,144,43,G.Decks.open);
-    addHit(bx,799,169,43,G.MusicRoom.open);
-    label(G.Save.storageOK ? '进度已自动保存' : '本地存储已禁用，进度无法保存',
-      bx, 867, 17, G.Save.storageOK ? '#aca1c1' : C.bad);
-    if (G.Pools && G.Save.storageOK) {
-      var pool = G.Pools.active();
-      label(pool.name+' / '+pool.ids.length+' 张', bx+bw, 867, 17, blue, 'right');
-    }
-    ctx.restore();
+    spots.forEach((b,i)=>addHit(b.x,b.y,b.w,b.h,()=>{
+      ui.menuCursor=i;
+      if(who<0)menuAction(game,b.id);
+    },b.test));
     flushHit();
-    if (G.Input.wasPressed('n') && ui.screen === 'menu') G.MusicRoom.open();
-    else if (G.Input.wasPressed('b') && ui.screen === 'menu') G.Decks.open();
-    else if (G.Input.wasPressed('k') && ui.screen === 'menu') openMetaShop();
-    else if (confirmMenu) menuAction(game, MENU[ui.menuCursor].id);
+    if (key('escape') && ui.screen==='menu')openSettings();
+    else if (key('n') && ui.screen === 'menu') G.MusicRoom.open();
+    else if (key('b') && ui.screen === 'menu') G.Decks.open();
+    else if (key('k') && ui.screen === 'menu') openMetaShop();
+    else if (confirm) menuAction(game,spots[ui.menuCursor].id);
   }
 
   function menuAction(game, id) {
-    if (id === 'start') game.startRun('anon');
+    if(id==='chapter1'||(!unlocked()&&['begin','tower','start','startSakiko','encore'].includes(id)))chapter();
+    else if (id === 'album') G.MapleAlbum.open();
+    else if (id === 'begin') G.TowerUI.open();
+    else if (id === 'tutorial') G.Tutorial.start();
+    else if (id === 'tower') G.TowerUI.open();
+    else if (id === 'guide') G.Guide.open();
+    else if (id === 'music') G.MusicRoom.open();
+    else if (id === 'decks') G.Decks.open();
+    else if (id === 'save') openSaveTools();
+    else if (id === 'theatre') G.Director.gallery();
+    else if (id === 'director') G.Director.edit(0);
+    else if (id === 'start') game.startRun('anon');
     else if (id === 'startSakiko') game.startRun('sakiko');
     else if (id === 'encore') game.startEncore();
     else if (id === 'bossStudio') G.BossStudio.open();
@@ -364,6 +231,22 @@
   function openSettings() {
     var dialog = document.getElementById('game-settings');
     if (!dialog || dialog.open) return;
+    var extras = document.getElementById('menu-extras'), save = G.Save.data;
+    extras.hidden = G.game.screen !== 'menu';
+    extras.querySelector('[data-action="tutorial"]').textContent=save.tower?.learned?'重玩教程':'新手教程';
+    extras.querySelector('[data-action="chapter1"]').textContent=unlocked()?'重看剧情一':'看剧情一';
+    for(const b of extras.querySelectorAll('[data-action]')){
+      const locked=!unlocked()&&['tower','start','startSakiko','encore'].includes(b.dataset.action);
+      b.disabled=locked;b.title=locked?'先看剧情一，了解强化商店':'';
+    }
+    document.getElementById('menu-records').textContent = '最高波次 '+(save.bestWave||1)+'　击败 '+(save.totalKills||0)+'　最长存活 '+fmtTime(save.bestTime||0)+'　金币 '+(save.coins||0);
+    extras.onclick = function(e) {
+      var id = e.target.closest('button')?.dataset.action;
+      if(!id || extras.hidden)return;
+      dialog.close();
+      G.Input.clear();
+      menuAction(G.game,id);
+    };
     ['sound', 'shake', 'scanline'].forEach(function (key) {
       var input = document.getElementById('setting-' + key);
       input.checked = G.Save.data.pref[key];
@@ -433,7 +316,7 @@
       ['鼠标', '瞄准'],
       ['鼠标左键（可长按）', '三拍连击，滑步后 1 秒内可直接接第三拍'],
       ['Shift', '朝移动方向滑步，原地时朝准星滑步。'],
-      ['空格', '合圈充能 5%，终演中合圈续拍，节奏逐渐加快'],
+      ['空格', '合圈充能 5%，终演中合圈续拍，节奏逐渐加快'], 
       ['Q', '技能（爱音回旋斩 / 祥子音符风暴）'],
       ['E  /  R', 'E 演出技  ·  R 终演技（绯弦瞬闪 / 星穹返奏）'],
       ['Tab', '换人（冷却 6 秒，换人时回复少量生命或获得护盾）'],
@@ -504,7 +387,36 @@
 
   /* ----------------------------------------------------------- 永久商店页 --- */
 
-  function openMetaShop() {
+  // 剧情一的观看进度跟随游戏存档，演出素材单独保存在剧情编排中。
+  const unlocked=()=>G.freePractice || G.Save.data.seen.chapter1===true;
+  let guidedShop=false;
+  function chapter(){
+    const page=document.getElementById('chapter-one');
+    if(!page || page.open)return;
+    G.Input.clear();G.game.toMenu();
+    ui.menuCursor=0;
+    const leave=()=>{G.Input.clear();page.close();};
+    const visit=()=>{leave();openMetaShop(true);};
+    document.getElementById('chapter-back').onclick=leave;
+    document.getElementById('store-door').onclick=visit;
+    document.getElementById('chapter-next').onclick=visit;
+    page.oncancel=ev=>{ev.preventDefault();leave();};
+    page.showModal();
+    document.getElementById('store-door').focus({preventScroll:true});
+  }
+  ui.chapter=chapter;
+  ui.unlocked=unlocked;
+  function leaveShop(){
+    guidedShop=false;ui.screen='menu';ui.menuCursor=0;G.Input.clear();
+    G.Director.play('chapter1',()=>{
+      const first=!unlocked();
+      G.Save.data.seen.chapter1=true;G.Save.save();G.Input.clear();
+      if(first)ui.toast('已解锁「开始」');
+    });
+  }
+
+  function openMetaShop(guided=false) {
+    guidedShop=guided===true;
     G.game.toMenu();
     ui.screen = 'shop';
   }
@@ -592,66 +504,73 @@
     dialog.showModal();
   }
 
+  const shopRoom=typeof Image==='undefined'?null:new Image();
+  if(shopRoom)shopRoom.src='assets/ring-shop.png';
+
   function drawMetaShop(ctx) {
-    var W = CFG.VIEW_W, H = CFG.VIEW_H;
-    ctx.fillStyle = 'rgba(8,7,14,0.95)';
-    ctx.fillRect(0, 0, W, H);
-    txt(ctx, '永久强化商店', 40, 48, { size: 24, weight: 'bold', color: C.text });
-    txt(ctx, '金币：' + G.Save.data.coins, W - 40, 48, {
-      size: 18, align: 'right', color: C.gold, mono: true, weight: 'bold'
-    });
-    txt(ctx, '这里买的强化永久生效，开局自动带上。', 40, 70, { size: 12, color: C.dim });
-
-    var cols = 2, cw = 430, chh = 60, gapX = 20, gapY = 12;
-    var x0 = Math.round((W - (cw * cols + gapX * (cols - 1))) / 2);
-    var y0 = 92;
-    beginHit();
-    for (var i = 0; i < G.META.length; i++) {
-      var m = G.META[i];
-      var lv = G.Save.levelOf(m.id);
-      var col = i % cols, row = Math.floor(i / cols);
-      var x = x0 + col * (cw + gapX);
-      var y = y0 + row * (chh + gapY);
-      var maxed = lv >= m.max;
-      var cost = m.cost + (m.costStep || 0) * lv;
-      var afford = G.Save.data.coins >= cost && !maxed;
-      var hot = hovering(i);
-      panel(ctx, x, y, cw, chh, {
-        fill: hot ? 'rgba(40,36,58,0.95)' : C.panel,
-        border: maxed ? C.gold : (hot ? C.pink : C.line),
-        glow: hot ? C.pink : null
-      });
-      txt(ctx, m.name, x + 14, y + 24, { size: 15, weight: 'bold', color: maxed ? C.gold : C.text });
-      txt(ctx, m.desc, x + 14, y + 44, { size: 12, color: C.dim });
-      // 等级点
-      for (var k = 0; k < m.max; k++) {
-        ctx.fillStyle = k < lv ? C.gold : 'rgba(255,255,255,0.16)';
-        ctx.fillRect(x + cw - 14 - (m.max - k) * 10, y + 40, 6, 6);
-      }
-      txt(ctx, maxed ? '已满' : (cost + ' 金币'), x + cw - 14, y + 22, {
-        size: 14, align: 'right', color: maxed ? C.gold : (afford ? C.xp : C.bad), mono: true, weight: 'bold'
-      });
-      (function (item) {
-        addHit(x, y, cw, chh, function () {
-          var r = G.Save.buy(item);
-          ui.toast(r.msg);
-          if (r.ok) G.Sfx.pick(); else G.Sfx.deny();
-        });
-      })(m);
+    const W=CFG.VIEW_W,H=CFG.VIEW_H;
+    const silver='#f4f0f1',soft='#d1c6c9',rose='#f3a3b2';
+    const left=614,top=guidedShop?30:95,width=986,pad=30;
+    const x0=left+pad,y0=top+136,cw=456,chh=guidedShop?84:111,gap=14;
+    const rows=Math.ceil(G.META.length/2),bottom=y0+rows*(chh+gap);
+    ctx.save();
+    ctx.fillStyle='#191419';ctx.fillRect(0,0,W,H);
+    if(shopRoom?.naturalWidth){
+      ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+      ctx.drawImage(shopRoom,0,0,W,H);
     }
-    var bw = 160, bh = 34, by = H - 52;
-    var actions = [['存档管理（B）', openSaveTools], ['返回（Esc）', function () { ui.screen = 'menu'; }]];
-    actions.forEach(function (action, index) {
-      var bx = W / 2 - bw - 8 + index * (bw + 16);
-      var hot = hovering(G.META.length + index);
-      panel(ctx, bx, by, bw, bh, { fill: hot ? 'rgba(46,40,68,0.95)' : C.panel, border: hot ? C.pink : C.line });
-      txt(ctx, action[0], bx + bw / 2, by + 23, { size: 14, align: 'center', color: C.text });
-      addHit(bx, by, bw, bh, action[1]);
+    panel(ctx,left,top,width,bottom-top+(guidedShop?7:96),{fill:'#131114f2',border:'#746069',r:10});
+    ctx.fillStyle='#9f3349';ctx.fillRect(left,top+29,5,43);
+    txt(ctx,'永久强化商店',x0,top+61,{size:35,color:silver,weight:'bold'});
+    txt(ctx,'RiNG  /  B1',x0+248,top+58,{size:16,color:'#c99aa6',mono:true});
+    txt(ctx,'点击项目购买强化，下一局生效。',x0,top+101,{size:19,color:soft});
+    const right=left+width-pad;
+    txt(ctx,'持有金币',right,top+44,{size:17,color:soft,align:'right'});
+    txt(ctx,String(G.Save.data.coins),right,top+90,{size:34,color:silver,weight:'bold',mono:true,align:'right'});
+    ctx.fillStyle='#50343e';ctx.fillRect(x0,top+117,width-pad*2,1);
+    beginHit();
+    G.META.forEach((m,i)=>{
+      const lv=G.Save.levelOf(m.id),maxed=lv>=m.max;
+      const cost=m.cost+(m.costStep||0)*lv,afford=G.Save.data.coins>=cost;
+      const x=x0+i%2*(cw+gap),y=y0+Math.floor(i/2)*(chh+gap),hot=hovering(i);
+      const dy=guidedShop?0:9;
+      panel(ctx,x,y,cw,chh,{fill:hot?'#511d2c':'#252126',border:hot?'#d5a6b1':'#494047',r:5});
+      ctx.fillStyle=hot?'#eda5b5':'#852e43';ctx.fillRect(x,y+14,4,chh-28);
+      txt(ctx,m.name,x+20,y+30+dy,{size:23,color:silver,weight:'bold'});
+      txt(ctx,maxed?'已满级':cost+' 金币',x+cw-18,y+30+dy,
+        {size:19,color:maxed?soft:afford?silver:rose,weight:'bold',align:'right'});
+      txt(ctx,m.desc,x+20,y+56+dy,{size:17,color:soft});
+      const step=(cw-88)/m.max;
+      for(let k=0;k<m.max;k++){
+        ctx.fillStyle=k<lv?'#ecafbd':'#51464d';
+        ctx.fillRect(x+20+k*step,y+chh-16,step-5,4);
+      }
+      txt(ctx,lv+'/'+m.max,x+cw-18,y+chh-9,{size:15,mono:true,color:soft,align:'right'});
+      addHit(x,y,cw,chh,()=>{
+        const r=G.Save.buy(m);ui.toast(r.msg);
+        if(r.ok)G.Sfx.pick();else G.Sfx.deny();
+      });
     });
+    function action(i,label,x,y,w,h,fn){
+      const hot=hovering(G.META.length+i);
+      panel(ctx,x,y,w,h,{fill:hot?'#93364e':i?'#5d1e30':'#29242a',border:hot?'#f6dee3':'#876672',r:6});
+      txt(ctx,label,x+w/2,y+h/2+7,{size:21,color:silver,align:'center',weight:'bold',shadow:false});
+      addHit(x,y,w,h,fn);
+    }
+    if(guidedShop){
+      G.Tutorial.shop(ctx,ui.t);
+      action(0,G.Director.configured('chapter1')?'继续剧情  ›':unlocked()?'返回主菜单  ›':'知道了，解锁「开始」  ›',W/2-172,816,344,69,leaveShop);
+    } else {
+      action(0,'存档管理（B）',x0,bottom+12,228,55,openSaveTools);
+      action(1,'返回地下室（Esc）',right-248,bottom+12,248,55,()=>{ui.screen='menu';});
+    }
+    ctx.restore();
     flushHit();
-
-    if (G.Input.wasPressed('escape')) ui.screen = 'menu';
-    if (G.Input.wasPressed('b')) openSaveTools();
+    if(guidedShop){
+      if(G.Input.wasPressed('enter')||G.Input.wasPressed('space'))leaveShop();
+      else if(G.Input.wasPressed('escape')){guidedShop=false;chapter();}
+    }else if(G.Input.wasPressed('escape'))ui.screen='menu';
+    else if(G.Input.wasPressed('b'))openSaveTools();
   }
 
   /* ------------------------------------------------------------------ HUD --- */
@@ -665,7 +584,7 @@
     var bx = 14, by = 14;
     panel(ctx, bx, by, 268, 74, { fill: 'rgba(12,10,20,0.75)' });
 
-    var order = ['anon', 'sakiko'];
+    var order = run.tower ? run.tower.team : ['anon', 'sakiko'];
     for (var i = 0; i < order.length; i++) {
       var id = order[i], c = G.CHARS[id];
       var active = run.charId === id;
@@ -673,7 +592,7 @@
       // 头像小像
       ctx.save();
       if (!active) ctx.globalAlpha = 0.42;
-      G.Sprites.draw(ctx, id, bx + 26, y + 22, 1, 0, { size: 30 });
+      G.Sprites.draw(ctx, c.look ? G.Sprites.enemySprite({bossLook:c.look,sprite:'sakiko'}) : id, bx + 26, y + 22, 1, 0, { size: 30 });
       ctx.restore();
       if (active) {
         ctx.strokeStyle = c.color;
@@ -718,7 +637,9 @@
       glow: ready ? ch.color : null
     });
     // 技能图标：用一个小音符/吉他示意
-    if (sk.id === 'spin') {
+    if (ch.look) {
+      G.TowerMotion.emblem(ctx,ch.rank,sx+sw/2,sy+sh/2-1,15,ready?ch.color:C.dim);
+    } else if (sk.id === 'spin') {
       ctx.strokeStyle = ready ? C.pink : C.dim2;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -771,7 +692,7 @@
       border: stageReady ? stageColor : C.line
     });
     txt(ctx, 'E', stageX + stageW / 2, sy + 19, { size: 14, align: 'center', weight: 'bold', color: C.white, mono: true });
-    var stageName = ch.stageSkill.name;
+    var stageName = run.tower && run.stageCast ? G.CHARS[run.stageCast.performer].stageSkill.name : ch.stageSkill.name;
     txt(ctx, stageName, stageX + stageW / 2, sy + 34, {
       size: 11, align: 'center', color: stageReady ? stageColor : C.dim
     });
@@ -807,9 +728,11 @@
     } else {
       var waveLabel = run.phase === 'rest' ? '下一波 ' + Math.ceil(Math.max(0, run.phaseT)) + 's'
         : (run.phase === 'intro' ? '准备…' : '第 ' + run.wave + ' 波');
+      if (run.tower) waveLabel = (run.tower.floor.i+1)+'F · '+run.tower.floor.title+' '+run.wave+'/25';
       if (run.relay) waveLabel = 'Boss 连战 ' + Math.min(run.relay.cleared + 1, run.relay.looks.length) + ' / ' + run.relay.looks.length;
       else if (run.practice) waveLabel = run.practice.waveOverride ? '第 ' + run.wave + ' 波 · Boss 试打' : 'Boss 试打';
       panel(ctx, cx - 96, 12, 192, 40, { fill: 'rgba(12,10,20,0.75)' });
+      if(run.tutorial) waveLabel = '1F · 新手教程';
       txt(ctx, waveLabel, cx, 34, { size: 17, align: 'center', color: C.text, weight: 'bold' });
       var remain = run.spawnQueue.length + G.Zombies.list.length;
       txt(ctx, '剩余 ' + remain + ' · ' + fmtTime(run.time), cx, 47, {
@@ -854,25 +777,22 @@
       txt(ctx, '护盾 ' + Math.ceil(run.shield), rx - 14, 74, { size: 11, align: 'right', color: '#9ed4f6', mono: true });
     }
 
-    /* --- 底部：对白气泡（放在最上方，别压到结算按钮） --- */
-    if (run.caption && run.captionT > 0) {
-      var who = G.CHARS[run.caption.who];
-      var alpha = clamp(run.captionT / 0.4, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = alpha * (run.phase === 'dead' ? 0.85 : 1);
-      ctx.font = '13px ' + FONT;
-      var tw2 = ctx.measureText(run.caption.text).width + 54;
-      var px = clamp(W / 2 - tw2 / 2, 12, W - tw2 - 12);
-      var py = H - 96;
-      panel(ctx, px, py, tw2, 38, { fill: 'rgba(10,8,18,0.88)', border: who.color });
-      G.Sprites.draw(ctx, who.id, px + 20, py + 30, 1, 0, { size: 26 });
-      txt(ctx, run.caption.text, px + 38, py + 24, { size: 13, color: C.text });
-      ctx.restore();
+    // 支援位没有血条，显示 T 技能状态和独立冷却。
+    if(run.tower?.support){
+      const s=run.tower.support,h=G.CHARS[s.id],x=rx-statW,y=99;
+      const ready=s.cd<=0,show=run.phase==='wave'&&!run.finale?.blink;
+      const label=s.left>0?'生效 '+(Math.ceil(s.left*10)/10).toFixed(1)+'s':!ready?Math.ceil(s.cd)+'s':show?'就绪':'待命';
+      panel(ctx,x,y,statW,65,{fill:'rgba(12,10,20,.85)',border:ready||s.left>0?h.color:C.line});
+      G.Sprites.draw(ctx,h.look?G.Sprites.enemySprite({bossLook:h.look,sprite:'sakiko'}):s.id,x+27,y+53,1,0,{size:43});
+      txt(ctx,'T  '+s.kit.name,x+54,y+23,{size:15,weight:'bold',color:h.color});
+      txt(ctx,label,rx-10,y+22,{size:12,align:'right',color:ready?C.xp:C.white});
+      const detail=s.left>0&&[2,3].includes(s.i)?'剩余 '+s.charges+' 次':s.kit.passive+(s.i===1?' '+s.count+'/3':'');
+      txt(ctx,h.short+' · '+detail,x+54,y+45,{size:13,color:C.text});
+      bar(ctx,x+54,y+53,statW-66,4,1-s.cd/s.kit.cd,h.color);
     }
-
     /* --- 屏幕中上的临时提示 --- */
     var starWindup = run.bossAlive && run.bossAlive.state === 'kasumi-stars';
-    var performance = run.bossAlive && G.CharacterBosses.status(run.bossAlive);
+    var performance = run.bossAlive?.cue || (run.bossAlive && G.CharacterBosses.status(run.bossAlive));
     if (run.kasumiHold || starWindup || performance) {
       var castColor = run.kasumiHold ? '#ffadc9' : (starWindup ? '#ffe08c' : performance.color);
       panel(ctx, cx - 104, 96, 208, 29, { fill: 'rgba(30,8,22,0.88)', border: castColor });
@@ -900,7 +820,7 @@
       panel(ctx, 14, H - 78, 306, 36, { fill: 'rgba(12,10,20,0.86)', border: C.gold });
       txt(ctx, '追光圈内停留 1.2 秒 · 已点亮 ' + encore.spots + ' 次', 167, H - 55,
         { size: 14, align: 'center', color: C.gold });
-    } else if (run.time < 12 && run.wave <= 1) {
+    } else if (!run.tower && run.time < 12 && run.wave <= 1) {
       var beatTip = run.musicScene?.config.manual ? '空格充能 · 金圈长按 · 满能按 R' : '空格充能 · 满能按 R · 合圈按空格续拍';
       var tips = ['WASD / 方向键 移动', '按住左键三连击 · 滑步后接重拍', 'Q 技能 · E 演出技 · Tab 换人 · Shift 滑步', run.musicScene?beatTip:'捡经验和金币，升级选强化卡'];
       for (var ti = 0; ti < tips.length; ti++) {
@@ -915,7 +835,7 @@
 
   /* ------------------------------------------- 屏幕外敌人边缘指示 --- */
   /* 保镖从镜头外接近时，
-     在画面边缘绘制三角标记，
+     玩家完全没有预警（主人反馈"看不见怪物都"）。这里在画面内边缘画小三角，
      指向屏幕外的保镖：BOSS 红、精英金、普通绿，只标最近的 8 只，避免满屏三角。 */
 
   function drawOffscreenMarkers(ctx, run) {
@@ -929,8 +849,8 @@
       var z = list[i];
       if (z.dead) continue;
       // 世界坐标 → 屏幕坐标（和 Run.draw 的 ctx.scale(ZOOM) 一致）
-      var sx = (z.x - run.view.left) * CFG.ZOOM;
-      var sy = (z.y - run.view.top) * CFG.ZOOM;
+      var sx = (z.x - run.view.left) * run.zoom;
+      var sy = (z.y - run.view.top) * run.zoom;
       if (sx > 10 && sx < W - 10 && sy > 10 && sy < H - 10) continue;   // 已经在画面里
       var dx = sx - cxS, dy = sy - cyS;
       marks.push({ z: z, dx: dx, dy: dy, d2: dx * dx + dy * dy });
@@ -1043,7 +963,7 @@
         ctx.fillRect(x+12,y0+rise+chh-8,cw-24,2);
       }
       var rarity = legend ? '传说' : u.rarity === 'epic' ? '史诗' : (u.rarity === 'rare' ? '稀有' : '普通');
-      var hint = u.event ? u.theme + ' · 单次解锁' : u.charOnly ? G.CHARS[u.char].name + '专属' :
+      var hint = u.star ? G.CHARS[u.star].short+'专属 · '+(u.max>1?'最多 '+u.max+' 级':'单次解锁') : u.event ? u.theme + ' · 单次解锁' : u.charOnly ? G.CHARS[u.char].name + '专属' :
         u.id === 'heal' ? '即时生效' : u.max ? '上限 ' + u.max + ' 层' : '不限层数';
       txt(ctx, rarity + ' · ' + hint, x + cw / 2, y0 + rise + 186, {
         size: 17, align: 'center', color: rc
@@ -1096,6 +1016,12 @@
     ctx.fillStyle = color;
     ctx.lineWidth = 3;
     var s = 22;
+    if(u.star){
+      const hero=G.CHARS[u.star];
+      const key=hero.look?G.Sprites.enemySprite({bossLook:hero.look,sprite:"sakiko"}):hero.id;
+      G.Sprites.draw(ctx,key,cx,cy+30,1,0,{size:60});
+      ctx.restore();return;
+    }
     switch (u.icon) {
       case 'note':
         G.Sprites.drawSmall(ctx, '__noteSakiko', cx, cy, 5);
@@ -1336,7 +1262,7 @@
     var line = '', lines = [];
     for (var i = 0; i < str.length; i++) {
       var test = line + str.charAt(i);
-      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = str.charAt(i); }
+      if (ctx.measureText(test).width > maxW && line && !/[，。！？、]/.test(str.charAt(i))) { lines.push(line); line = str.charAt(i); }
       else line = test;
     }
     if (line) lines.push(line);
@@ -1406,11 +1332,56 @@
 
   /* -------------------------------------------------------------- 暂停页 --- */
 
+  // 有效伤害仅统计真正扣除的敌方血量，机关伤害单列。
+  function towerReport(c,r,x,y){
+    const t=r.tower,a=t.report,w=496,accent=t.floor.color,gold='#ffcf7e',dim='#bdbdd8';
+    const num=v=>Math.round(v).toLocaleString('en-US');
+    const label=(s,dx,dy,size,color=C.text,align='left',weight='')=>txt(c,s,x+dx,y+dy,{size,color,align,weight,shadow:false});
+    const share=a.total?a.trap/a.total:0;
+    panel(c,x,y,w,354,{fill:'rgba(17,17,34,.98)',border:accent,r:9});
+    label('本层战报',24,38,21,accent,'left','bold');
+    label((t.floor.i+1)+'F  /  '+t.floor.title+'   ·   战斗 '+fmtTime(a.time),w-24,37,15,dim,'right');
+    c.fillStyle='#41415d';c.fillRect(x+24,y+55,w-48,1);
+    const cols=[['有效伤害',num(a.total)],['每秒伤害',a.time>=1?num(a.total/a.time):'—'],['击倒',r.kills]];
+    cols.forEach(([title,value],i)=>{
+      label(title,25+i*161,84,15,dim);label(value,24+i*161,119,26,C.text,'left','bold');
+    });
+    const bw=w-48;
+    c.fillStyle='#35354c';c.fillRect(x+24,y+137,bw,8);
+    if(a.total){
+      c.fillStyle=accent;c.fillRect(x+24,y+137,bw,8);
+      c.fillStyle=gold;c.fillRect(x+24,y+137,bw*share,8);
+    }
+    label('机关伤害  '+num(a.trap)+'  /  '+Math.round(share*100)+'%',24,171,15,gold);
+    label('其他伤害  '+num(a.total-a.trap),w-24,171,15,accent,'right');
+    const rows=[
+      ['机关击杀',a.trapKills,'机关命中首领',a.bossHits],
+      ['损失生命',num(a.lost),'其中机关造成',num(a.trapLost)],
+      ['护盾吸收',num(a.shield),'精准滑步',G.Player.perfectSlides],
+      ['最高合拍',r.musicScene?G.Music.rank(r.musicScene.best).letter+'  ×'+r.musicScene.best:'—','空格踩拍',r.musicScene?.total??'—']
+    ];
+    rows.forEach(([l,v,r,n],i)=>{
+      const dy=213+i*37;
+      c.fillStyle='#35354a';c.fillRect(x+24,y+dy-25,w-48,1);
+      label(l,24,dy,15,dim);label(String(v),219,dy,17,C.text,'right','bold');
+      label(r,262,dy,15,dim);label(String(n),w-24,dy,17,C.text,'right','bold');
+    });
+  }
+  function backToParty(){
+    const r=G.game.run;
+    if(!r.tower||!r.ended&&!r.tower.freeTrial)return;
+    G.game.toMenu();G.TowerUI.open(r.tower);
+  }
   function drawPause(ctx, run) {
     var W = CFG.VIEW_W, H = CFG.VIEW_H;
     ctx.fillStyle = 'rgba(6,5,12,0.66)';
     ctx.fillRect(0, 0, W, H);
-    var pw = 380, ph = 340, px = (W - pw) / 2, py = (H - ph) / 2;
+    var pw = 380, ph = run.tower ? 354 : 340, px = (W - pw) / 2, py = (H - ph) / 2;
+    if(run.tower){
+      px=W/2-448;
+      if(run.tower.support)py-=50;
+      towerReport(ctx,run,px+400,py);
+    }
     panel(ctx, px, py, pw, ph, { fill: 'rgba(14,12,22,0.97)', border: C.pink, glow: C.pink });
     txt(ctx, '暂停', px + pw / 2, py + 50, { size: 24, align: 'center', weight: 'bold', color: C.text });
 
@@ -1418,8 +1389,9 @@
       ['resume', '继续游戏'],
       ['settings', '画面与声音'],
       ['restart', run.rental ? '重新开始（归还卡组）' : '重新开始'],
-      ['menu', run.practice ? '返回 Boss 编排' : '结束本局并结算']
+      ['menu', run.tutorial ? '退出教程，返回主菜单' : run.practice ? '返回 Boss 编排' : '结束本局并结算']
     ];
+    if(run.tower?.freeTrial)opts.push(['party','返回编队（B）']);
     var direction = Number(G.Input.wasPressed('down') || G.Input.wasPressed('s')) -
       Number(G.Input.wasPressed('up') || G.Input.wasPressed('w'));
     if (direction) ui.pauseCursor = (ui.pauseCursor + direction + opts.length) % opts.length;
@@ -1436,15 +1408,24 @@
     }
     flushHit();
     if (G.Input.wasPressed('enter') && !G.Input.wasPressed('click')) pauseAction(opts[ui.pauseCursor][0]);
+    if(run.tower?.freeTrial&&G.Input.wasPressed('b'))backToParty();
 
-    txt(ctx, '方向键选择 · 回车确认 · U 强化图鉴', W / 2, py + ph - 16, {
+    if(run.tower?.support){
+      const s=run.tower.support,k=s.kit;
+      panel(ctx,W/2-340,py+ph+14,680,100,{fill:'rgba(14,12,22,.96)',border:s.color});
+      txt(ctx,'后排支援 · '+G.CHARS[s.id].name+'　 /　T  '+k.name+'　'+k.cd+' 秒',W/2-322,py+ph+40,{size:16,weight:'bold',color:s.color});
+      txt(ctx,'被动 · '+k.passive+'　'+k.tip,W/2-322,py+ph+69,{size:14,color:C.text});
+      txt(ctx,'主动 · '+k.desc,W/2-322,py+ph+94,{size:14,color:C.text});
+    }
+    txt(ctx, '方向键选择 · 回车确认 · U 强化图鉴', px + pw / 2, py + ph - 16, {
       size: 11, align: 'center', color: C.dim2
     });
   }
 
   function pauseAction(id) {
     var game = G.game;
-    if (id === 'resume') game.paused = false;
+    if(id==='party')backToParty();
+    else if (id === 'resume') game.paused = false;
     else if (id === 'settings') openSettings();
     else if (id === 'restart') game.restartCurrent();
     else if (id === 'menu') {
@@ -1577,6 +1558,7 @@
       rows.push(['场景卡触发',music.rewards+' 次']);
     }
     var pw = 460, px = W / 2 - pw / 2, py = 170;
+    if(run.tower){px=W/2-490;py=216;towerReport(ctx,run,px+482,py);}
     panel(ctx, px, py, pw, rows.length * 32 + 24, { fill: 'rgba(14,12,22,0.92)', border: C.line });
     for (var i = 0; i < rows.length; i++) {
       var y = py + 34 + i * 32;
@@ -1600,7 +1582,8 @@
       ['meta', '强化商店（K）', C.gold],
       ['menu', '主菜单（Esc）', C.blue]
     ];
-    var total = bw * 3 + gap * 2;
+    if(run.tower)specs.splice(1,0,['party','返回编队（B）',run.tower.floor.color]);
+    var total = bw*specs.length+gap*(specs.length-1);
     for (i = 0; i < specs.length; i++) {
       var x = W / 2 - total / 2 + i * (bw + gap), y = H - 96;
       var hot = hovering(i);
@@ -1609,7 +1592,8 @@
       (function (id) {
         addHit(x, y, bw, bh, function () {
           var game = G.game;
-          if (id === 'retry') game.startRun(game.lastChar || 'anon');
+          if (id === 'retry') game.restartCurrent();
+          else if (id === 'party') backToParty();
           else if (id === 'meta') openMetaShop();
           else game.toMenu();
         });
@@ -1617,8 +1601,9 @@
     }
     flushHit();
 
-    if (G.Input.wasPressed('r') || G.Input.wasPressed('enter')) G.game.startRun(G.game.lastChar || 'anon');
+    if (G.Input.wasPressed('r') || G.Input.wasPressed('enter')) G.game.restartCurrent();
     if (G.Input.wasPressed('k')) openMetaShop();
+    if(run.tower&&G.Input.wasPressed('b'))backToParty();
     if (G.Input.wasPressed('escape')) G.game.toMenu();
   }
 
@@ -1626,6 +1611,7 @@
 
   function draw(ctx, game, run) {
     ctx.save();
+    if(ui.screen!=='menu' && canvas.style.cursor)canvas.style.cursor='';
     if (ui.screen === 'menu') {
       drawMenu(ctx, game);
     } else if (ui.screen === 'chars') {
@@ -1638,8 +1624,9 @@
       // 游戏中
       if (run) {
         run.draw(ctx);
-        drawHUD(ctx, run);
+        if(!run.tutorial || (run.tutorial.reveal && run.tutorial.step!=='finish')) drawHUD(ctx, run);
         drawOffscreenMarkers(ctx, run);
+        if(!game.paused) G.Tutorial.draw(ctx,run,ui.t);
         if (game.paused && run.phase !== 'dead') drawPause(ctx, run);
         else if (run.phase === 'levelup') drawLevelUp(ctx, run);
         else if (run.phase === 'shop') drawShopOverlay(ctx, run);
@@ -1652,7 +1639,7 @@
       ui.toastT -= 1 / 60;
       ctx.save();
       ctx.globalAlpha = clamp(ui.toastT / 0.4, 0, 1);
-      var tw = 220, toastY = CFG.VIEW_H - 150;
+      var tw = 240, toastY = guidedShop?535:CFG.VIEW_H - 198;
       panel(ctx, CFG.VIEW_W / 2 - tw / 2, toastY, tw, 30, { fill: 'rgba(10,8,18,0.9)', border: C.purple });
       txt(ctx, ui.toastText, CFG.VIEW_W / 2, toastY + 20, { size: 13, align: 'center', color: C.text });
       ctx.restore();
@@ -1669,7 +1656,7 @@
   }
 
   ui.draw = draw;
-  ui.tick = function (dt) { ui.t += dt; };
+  ui.tick = function (dt) { ui.t += dt; if(ui.screen==='menu')ui.roomTime=(ui.roomTime||0)+dt; };
   G.UI = ui;
   G.ui = ui;
   G.el = { ui: ui };

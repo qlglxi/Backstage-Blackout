@@ -146,7 +146,7 @@ test('实战路径包括普通攻击、命中和击倒，追加音符不触发�
   r.stats.crit=0;r.hp=30;
   r.musicScene.time=.25; // 在两拍之间出手，单独验证卡牌倍率。
   r.playerAttack();
-  assert.equal(r.musicScene.combo,0);
+  assert.equal(r.musicScene.total,0);
   assert.ok(B.list.some(b=>b.kind==='riff'));
   const z=Z.spawn(G.ENEMIES.walker,P.x+30,P.y,1);
   z.hp=z.hpMax=26;
@@ -228,3 +228,4 @@ test('经验球和金币拾取、开场、商店价格与赠品选卡按实战�
   while(r.pendingLevels)r.pickCard(0);
   assert.equal(r.phase,'rest');
 });
+

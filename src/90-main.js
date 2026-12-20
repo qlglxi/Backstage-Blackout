@@ -57,15 +57,15 @@
     screen: 'menu',      // menu | play
     paused: false,
     run: null,
-    lastChar: 'anon',
+    lastChar: 'sakiko',
     t: 0,
 
-    startRun: function (charId, relay, encore) {
+    startRun: function (charId, relay, encore, tower) {
       G.Sfx.stopMusic();
       if (!this.run) this.run = new G.Run();
-      charId = charId === 'sakiko' ? 'sakiko' : 'anon';
-      if (!relay && !encore) this.lastChar = charId;
-      this.run.reset(charId, relay, encore);
+      if (!tower) charId = charId === 'anon' ? 'anon' : 'sakiko';
+      if (!relay && !encore && !tower) this.lastChar = charId;
+      this.run.reset(charId, relay, encore, tower);
       this.run.ended = false;
       this.screen = 'play';
       G.UI.screen = 'playing';
@@ -100,6 +100,8 @@
     },
 
     restartCurrent: function () {
+      if (this.run.tutorial) return G.Tutorial.start();
+      if (this.run.tower) return G.Tower.restart(this.run);
       var practice = this.run.practice;
       var relay = this.run.relay;
       if (this.run.encore) this.startEncore(this.run.encore.charId);
@@ -119,93 +121,6 @@
       this.paused = false;
       G.Sfx.stopMusic();
       if (this.run) this.run.ended = true;
-    },
-
-    /* 主菜单复用场馆图，正中灯牌、频谱和空气中的光点由画布绘制。 */
-    drawMenuBackdrop: function (c, t) {
-      var W = CFG.VIEW_W, H = CFG.VIEW_H;
-      c.save();
-      c.imageSmoothingEnabled = false;
-      if (!this.stageImage && typeof Image !== 'undefined') {
-        this.stageImage = new Image();
-        this.stageImage.src = 'assets/live-stage.png';
-      }
-      var center = 1116;
-      c.fillStyle = '#0b0916';
-      c.fillRect(0, 0, W, H);
-      if (this.stageImage && this.stageImage.complete && this.stageImage.naturalWidth) {
-        c.drawImage(this.stageImage, center - W / 2, 0, W, H);
-      } else {
-        var wash = c.createLinearGradient(0, 0, 0, H);
-        wash.addColorStop(0, '#0c0a18');
-        wash.addColorStop(0.75, '#402654');
-        wash.addColorStop(1, '#17111f');
-        c.fillStyle = wash;
-        c.fillRect(0, 0, W, H);
-        for (var side = -1; side <= 1; side += 2) {
-          var lamp = center + side * 250;
-          c.fillStyle = 'rgba(255,107,208,0.14)';
-          c.beginPath();
-          c.moveTo(lamp - 12, 110);
-          c.lineTo(lamp + 12, 110);
-          c.lineTo(lamp + 165, 724);
-          c.lineTo(lamp - 165, 724);
-          c.fill();
-        }
-      }
-      // 屏幕在场馆图中的原始位置为 x=528..815、y=288..455。
-      c.fillStyle = '#161431';
-      c.fillRect(center - 181, 347, 362, 210);
-      var screen = c.createLinearGradient(0, 350, 0, 552);
-      screen.addColorStop(0, '#312082');
-      screen.addColorStop(1, '#171034');
-      c.fillStyle = screen;
-      c.fillRect(center - 176, 352, 352, 200);
-      // 5×7 灯珠字 ON AIR
-      var glyphs = [[14,17,17,17,17,17,14], [17,25,25,21,19,19,17],
-        [14,17,17,31,17,17,17], [31,4,4,4,4,4,31], [30,17,17,30,20,18,17]];
-      c.shadowColor = '#ff50d1';
-      c.shadowBlur = 12;
-      c.fillStyle = '#fff1fc';
-      c.beginPath();
-      for (var g = 0; g < glyphs.length; g++) {
-        var gx = center - 126 + g * 48 + (g >= 2 ? 24 : 0);
-        for (var row = 0; row < 7; row++) {
-          for (var col = 0; col < 5; col++) {
-            if (glyphs[g][row] & (16 >> col)) c.rect(gx + col * 8, 385 + row * 8, 7, 7);
-          }
-        }
-      }
-      c.fill();
-      c.shadowBlur = 0;
-      for (var i = 0; i < 29; i++) {
-        var peak = Math.round(5 + 2.3 * Math.sin(t * 4 + i) + 1.5 * Math.cos(t * 5 - i * 0.7));
-        for (var j = 0; j < peak; j++) {
-          c.fillStyle = j > 5 ? '#ff98d7' : j > 2 ? '#b490ff' : '#6ea9ff';
-          c.fillRect(center - 172 + 12 * i, 542 - j * 9, 8, 6);
-        }
-      }
-      for (i = 0; i < 42; i++) {
-        var x = 600 + (i * 353) % 1090, y = 770 - (i * 89 + t * (12 + i % 9)) % 630;
-        c.globalAlpha = 0.32 + 0.28 * Math.sin(i + t * 2);
-        c.fillStyle = i % 2 ? '#ffb9ec' : '#bbdeff';
-        c.fillRect(x, Math.round(y), i % 3 ? 3 : 6, i % 3 ? 3 : 6);
-      }
-      c.globalAlpha = 1;
-      var bottom = c.createLinearGradient(0, H - 203, 0, H);
-      bottom.addColorStop(0, 'rgba(11,8,25,0)');
-      bottom.addColorStop(0.66, 'rgba(11,8,25,0.86)');
-      bottom.addColorStop(1, '#090914');
-      c.fillStyle = bottom;
-      c.fillRect(0, H - 203, W, 203);
-      var shade = c.createLinearGradient(0, 0, 795, 0);
-      shade.addColorStop(0, '#0a0814');
-      shade.addColorStop(0.38, '#100d1d');
-      shade.addColorStop(0.66, 'rgba(14,11,29,0.90)');
-      shade.addColorStop(1, 'rgba(14,11,29,0)');
-      c.fillStyle = shade;
-      c.fillRect(0, 0, 795, H);
-      c.restore();
     }
   };
   G.game = game;
@@ -277,7 +192,9 @@
     last = now;
     if (dt < 0) dt = 0;            // 时间戳回退（切标签页/系统调整时钟）保护
     if (dt > 0.25) dt = 0.25;      // 切标签页回来不要瞬移
-    if (G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
+    if(comic?.open||document.getElementById('chapter-one')?.open){acc=0;G.Input.endFrame();return;}
+    if (document.getElementById('game-settings')?.open || G.TowerUI.isOpen() || G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
+      if(G.TowerUI.isOpen())G.TowerUI.animate(dt);
       G.Music.frame(game.run,0,true);
       acc = 0;
       G.Input.endFrame();
@@ -324,16 +241,28 @@
       else if (run.phase === 'shop') run.closeShop();
     }
 
+    if(!game.paused && run?.tutorial && G.Tutorial.input(run,dt)){
+      G.Music.frame(run,0,true);
+      acc=0;
+      G.UI.tick(dt);
+      drawOnce();
+      G.Input.endFrame();
+      return;
+    }
     var halted = game.paused || (run && (run.phase === 'levelup' || run.phase === 'shop' || run.phase === 'dead'));
     G.Music.frame(run,dt,halted || document.hidden);
-    if (!halted && !document.hidden && G.Input.wasPressed('space')) G.Music.tap(run);
+    const action=key=>G.Input.wasPressed(key) && G.Tutorial.allowed(run,key);
+    if (!halted && !document.hidden && action('space')) G.Music.tap(run);
 
     // 换人（暂停与选卡时不响应）
-    if (!halted && run && G.Input.wasPressed('tab')) run.swapChar();
-    if (!halted && run && G.Input.wasPressed('e')) run.castStageSkill();
-    if (!halted && run && !document.hidden && G.Input.wasPressed('r')) G.Finale.cast(run);
-    if (!halted && run && G.Input.wasPressed('shift')) G.Player.startSlide(run);
-    if (!halted && run && (G.Input.wasPressed('q') || G.Input.wasPressed('j'))) run.castSkill();
+    if (!halted && run && action('tab')) run.swapChar();
+    if (!halted && run?.tower && !document.hidden && action('t')) G.Support.cast(run);
+    if (!halted && run?.tower && action('c')) G.Field.camera(run);
+    if (!halted && run && action('v')) G.Armory.switchTrial(run);
+    if (!halted && run && action('e')) run.castStageSkill();
+    if (!halted && run && !document.hidden && action('r')) G.Finale.cast(run);
+    if (!halted && run && action('shift')) G.Player.startSlide(run);
+    if (!halted && run && (action('q') || action('j'))) run.castSkill();
 
     // 选卡和结算冻结战斗，退场、受击闪光等视觉效果仍会结束。
     if (run && !game.paused) {
@@ -357,11 +286,12 @@
         } else {
           G.AutoPlay.apply(run, FIXED);
           run.update(FIXED);
-          halted = run.phase === 'levelup' || run.phase === 'shop' || run.phase === 'dead';
+          halted = G.TowerUI.isOpen() || run.phase === 'levelup' || run.phase === 'shop' || run.phase === 'dead';
         }
       }
     }
     if (steps >= 12) acc = 0;
+    if(!halted && run?.tutorial) G.Tutorial.check(run);
 
     if (run && (run.phase === 'levelup' || run.phase === 'shop' || run.phase === 'dead')) G.Music.stop();
     G.UI.tick(dt);
@@ -394,6 +324,40 @@
   }
 
   /* ------------------------------------------------------------------ 启动 --- */
+
+  // 只在冷启动时展示。剧情编排直达链接和调试开局不经过漫画。
+  const comic=document.getElementById('prologue');
+  function opening(next){
+    if(!comic||typeof comic.showModal!=='function')return next();
+    const [first,second]=comic.querySelectorAll('img');
+    const turn=comic.querySelector('#turnComic'),portal=comic.querySelector('#starPortal');
+    const prev=comic.querySelector('#comicBack'),forward=comic.querySelector('#comicForward');
+    const counter=comic.querySelector('#comicPage');
+    function page(two){
+      first.hidden=turn.hidden=two;
+      second.hidden=portal.hidden=!two;
+      prev.disabled=!two;
+      forward.textContent=two?'进入游戏 ✦':'下一页 ›';
+      counter.textContent=two?'02 / 02':'01 / 02';
+      if(comic.open)(two?portal:forward).focus({preventScroll:true});
+    }
+    function finish(){
+      if(!comic.open)return;
+      comic.close();G.Input.clear();next();
+    }
+    function advance(){if(first.hidden)finish();else page(true);}
+    turn.onclick=forward.onclick=advance;
+    portal.onclick=comic.querySelector('#comicSkip').onclick=finish;
+    prev.onclick=()=>page(false);
+    comic.oncancel=e=>{e.preventDefault();finish();};
+    comic.onkeydown=e=>{
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault();
+        if(!e.repeat)page(e.key==='ArrowRight');
+      }else if(e.repeat&&(e.code==='Space'||e.key==='Enter'))e.preventDefault();
+    };
+    G.Input.clear();page(false);comic.showModal();forward.focus({preventScroll:true});
+  }
 
   function boot() {
     // 1) 从内置点阵建立精灵，网页打开即可离线绘制主角。
@@ -440,6 +404,17 @@
     if (hint) hint.classList.add('gone');
 
     window.__BDZ_READY__ = true;
+    function openDirector(){
+      if(window.location?.hash!=='#story'||game.screen!=='menu'||G.Director.isOpen())return;
+      if(comic?.open)comic.close();
+      if(G.freePractice&&!G.TowerUI.isOpen())G.TowerUI.open();
+      G.Director.edit(0);
+    }
+    if(/^#theatre(?:-[1-9])?$/.test(window.location?.hash||'')||document.documentElement?.hasAttribute?.('data-theatre'))G.Director.gallery();
+    else if(window.location?.hash==='#story')openDirector();
+    else if(game.screen==='menu'&&!G.freePractice&&(save.tower?.returnPhoto||save.tower?.pending?.floor===0))G.TowerUI.open();
+    else if(game.screen==='menu'&&window.location?.hash!=='#menu')opening(drawOnce);
+    window.addEventListener('hashchange',openDirector);
     G.log('[BACKSTAGE BLACKOUT] 启动完成，精灵组：' + n);
     raf(frame);
   }

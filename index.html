@@ -5,10 +5,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>BACKSTAGE BLACKOUT</title>
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="styles.css?v=20261216c" />
+<link rel="stylesheet" href="styles.css?v=ringWine2" />
 <link rel="stylesheet" href="src/upgrades.css?v=20261216c" />
+<link rel="stylesheet" href="src/album.css?v=maplePhoto1" />
+<link rel="stylesheet" href="src/tower.css?v=mapleSync2" />
 </head>
 <body>
+  <dialog id="prologue" aria-label="开场漫画">
+    <div class="comicSheet">
+      <img src="assets/opening-1.png" draggable="false" alt="第1话 神秘来信。爱音与祥子收到相同的陌生消息，在 RiNG 相遇，一同到地下室发现发光的星石。">
+      <img src="assets/opening-2.png" hidden draggable="false" alt="第2话 送给灯灯的礼物。两人对视，都想把星石送给灯。她们同时抓起星石，被突然打开的传送门吸了进去。">
+      <button id="turnComic" aria-label="下一页"></button>
+      <button hidden id="starPortal" aria-label="点击传送门进入游戏" title="进入游戏"><span>点击进入</span></button>
+    </div>
+    <nav aria-label="漫画翻页">
+      <button id="comicBack" disabled>‹ 上一页</button>
+      <span id="comicPage" aria-live="polite">01 / 02</span>
+      <button id="comicForward">下一页 ›</button>
+      <button id="comicSkip">跳过</button>
+    </nav>
+  </dialog>
+  <dialog id="chapter-one" aria-label="剧情一 · 回到了 RiNG 地下室">
+    <div class="store-page">
+      <img src="assets/ring-basement.png" draggable="false" alt="RiNG 地下室。左边是星门，右边是新出现的唱片店。">
+      <p class="store-caption">地下室的出口锁上了。<br>刚才还堆着器材的地方，多出了一间唱片店。</p>
+      <button id="store-door" aria-label="进入永久强化商店"><span>进入商店　›</span></button>
+    </div>
+    <nav><button id="chapter-back">‹ 返回主菜单</button><strong>剧情一　·　RiNG 地下室</strong><button id="chapter-next">进入强化商店　›</button></nav>
+  </dialog>
+  <dialog id="twDirector" aria-label="剧情编排"></dialog>
+  <dialog id="mapleAlbum" aria-label="星石相册"></dialog>
+  <dialog id="tower" aria-label="星石之塔"></dialog>
   <canvas id="game" width="1664" height="936" tabindex="-1" aria-label="BACKSTAGE BLACKOUT 游戏画面"></canvas>
   <div id="boot-hint">正在启动…</div>
   <pre id="err" hidden></pre>
@@ -198,16 +225,42 @@
       <button id="music-reset">重置偏移</button>
     </footer>
   </dialog>
-  <dialog id="game-settings" class="game-dialog" aria-labelledby="game-settings-title">
-    <form method="dialog" class="game-dialog-header">
-      <h2 id="game-settings-title">画面与声音</h2>
-      <button type="submit" class="boss-control" autofocus>关闭</button>
+  <dialog id="game-settings" aria-labelledby="game-settings-title">
+    <form method="dialog" class="rack-head">
+      <span class="rack-logo" aria-hidden="true">RiNG</span>
+      <h2 id="game-settings-title">设置</h2>
+      <button type="submit" class="rack-close" autofocus aria-label="关闭设置" title="关闭设置　Esc">×</button>
     </form>
     <div class="game-settings-options">
-      <label><input type="checkbox" id="setting-sound"> 音效与背景音乐</label>
-      <label><input type="checkbox" id="setting-shake"> 镜头震动</label>
-      <label><input type="checkbox" id="setting-scanline"> 复古扫描线</label>
+      <label><input type="checkbox" id="setting-sound">音效与音乐</label>
+      <label><input type="checkbox" id="setting-shake">镜头震动</label>
+      <label><input type="checkbox" id="setting-scanline">复古扫描线</label>
     </div>
+    <section id="menu-extras">
+      <div class="rack-banks">
+        <section>
+          <h3>演出</h3>
+          <div class="extra-grid">
+            <button data-action="chapter1">看剧情一</button><button data-action="tower">星石之塔 · 编队</button>
+            <button data-action="startSakiko">经典 · 祥子</button><button data-action="start">经典 · 爱音</button>
+            <button data-action="encore">三分钟返场</button><button data-action="bossStudio">Boss 编排与试打</button>
+          </div>
+        </section>
+        <section>
+          <h3>准备与资料</h3>
+          <div class="extra-grid">
+            <button data-action="music">音乐场景</button><button data-action="decks">选择卡组</button>
+            <button data-action="chars">角色介绍</button><button data-action="guide">强化图鉴</button>
+            <button data-action="help">操作与玩法</button><button data-action="theatre">小剧场 · 九场回看</button><button data-action="director">剧情编排</button>
+          </div>
+        </section>
+      </div>
+      <div class="extra-record">
+        <span id="menu-records"></span>
+        <button data-action="tutorial">重玩教程</button>
+        <button data-action="save">存档管理</button>
+      </div>
+    </section>
   </dialog>
 
   <!-- 脚本后面那个 ?v= 是**缓存版本号**（2026-10-13 加）。
@@ -215,29 +268,50 @@
        而且 file:// 下异常详情被跨源屏蔽，页面上只会写一句没用的 "Script error."。
        **每次改完 src/*.js 就把这串日期改一下**（20261013b → 20261014 之类），浏览器就会重新读文件。
        真遇到报错时跑 `node dev/diagnose.js --ui`：它换用 http + CDP，能给出真实堆栈。 -->
-  <script src="src/00-core.js?v=20261217h"></script>
-  <script src="src/05-player-pixels.js?v=20261217h"></script>
-  <script src="src/06-guard-pixels.js?v=20261217h"></script>
-  <script src="src/07-boss-catalog.js?v=20261217h"></script>
-  <script src="src/10-sprites.js?v=20261217h"></script>
-  <script src="src/20-data.js?v=20261217h"></script>
-  <script src="src/30-entities.js?v=20261217h"></script>
-  <script src="src/31-performance.js?v=20261217h"></script>
-  <script src="src/32-character-bosses.js?v=20261217h"></script>
-  <script src="src/35-live-cards.js?v=20261217h"></script>
-  <script src="src/40-run.js?v=20261217h"></script>
-  <script src="src/42-encore.js?v=20261217h"></script>
-  <script src="src/43-chart.js?v=20261217h"></script>
-  <script src="src/43-music.js?v=20261217h"></script>
-  <script src="src/44-finale.js?v=20261217h"></script>
-  <script src="src/50-ui.js?v=20261217h"></script>
-  <script src="src/55-boss-studio.js?v=20261217h"></script>
-  <script src="src/56-upgrades.js?v=20261217h"></script>
-  <script src="src/57-decks.js?v=20261217h"></script>
-  <script src="src/58-pools.js?v=20261217h"></script>
-  <script src="src/59-deck-ui.js?v=20261217h"></script>
+  <script src="src/00-core.js?v=20261219maple1"></script>
+  <script src="src/05-player-pixels.js?v=20261219maple1"></script>
+  <script src="src/06-guard-pixels.js?v=20261219maple1"></script>
+  <script src="src/07-boss-catalog.js?v=20261219maple1"></script>
+  <script src="src/10-sprites.js?v=maplePhoto1"></script>
+  <script src="src/20-data.js?v=20261219maple1"></script>
+  <script src="src/30-entities.js?v=20261219maple1"></script>
+  <script src="src/31-performance.js?v=20261219maple1"></script>
+  <script src="src/32-character-bosses.js?v=20261219maple1"></script>
+  <script src="src/35-live-cards.js?v=20261219maple1"></script>
+  <script src="src/40-run.js?v=maplePhoto1"></script>
+  <script src="src/42-encore.js?v=20261219maple1"></script>
+  <script src="src/43-chart.js?v=20261219maple1"></script>
+  <script src="src/43-music.js?v=20261219maple1"></script>
+  <script src="src/44-finale.js?v=20261219maple1"></script>
+  <script src="src/50-ui.js?v=maplePhoto1"></script>
+  <script src="src/55-boss-studio.js?v=20261219maple1"></script>
+  <script src="src/56-upgrades.js?v=20261219maple1"></script>
+  <script src="src/57-decks.js?v=20261219maple1"></script>
+  <script src="src/58-pools.js?v=20261219maple1"></script>
+  <script src="src/59-deck-ui.js?v=20261219maple1"></script>
   <script src="assets/local-set.js?v=20261216c"></script>
-  <script src="src/60-music-room.js?v=20261217h"></script>
-  <script src="src/90-main.js?v=20261217h"></script>
+  <script src="src/60-music-room.js?v=20261219maple1"></script>
+  <script src="src/75-voices.js?v=jp2"></script>
+  <script src="src/75-speech.js?v=jp2"></script>
+  <script src="src/61-story.js?v=schoolCast2"></script>
+  <script src="src/61-signatures.js?v=20261219maple1"></script>
+  <script src="src/60-album.js?v=maplePhoto1"></script>
+  <script src="src/62-tower.js?v=schoolCast2"></script>
+  <script src="src/63-tower-combat.js?v=20261219maple1"></script>
+  <script src="src/64-tower-art.js?v=20261219maple1"></script>
+  <script src="src/66-tower-motion.js?v=schoolCast2"></script>
+  <script src="src/67-instruments.js?v=20261219maple1"></script>
+  <script src="src/68-armory.js?v=20261219maple1"></script>
+  <script src="src/69-field.js?v=20261219maple1"></script>
+  <script src="src/70-support.js?v=20261219maple1"></script>
+  <script src="src/71-rail.js?v=20261219maple1"></script>
+  <script src="src/72-director.js?v=schoolCast2"></script>
+  <script src="src/65-tower-ui.js?v=schoolCast2"></script>
+  <script src="src/73-tutorial.js?v=20261219maple1"></script>
+  <script src="src/74-basement.js?v=schoolCast2"></script>
+  <script src="src/75-backgrounds.js?v=mapleSync2"></script>
+  <script src="src/75-sakiko.js?v=mapleSync2"></script>
+  <script src="src/76-maple-stage.js?v=schoolCast2"></script>
+  <script src="src/90-main.js?v=maplePhoto1"></script>
 </body>
 </html>

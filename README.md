@@ -4,13 +4,23 @@
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
-![Backstage Blackout 主菜单](docs/shots/menu.png)
+## 星石之塔 · 拾遗之森
+
+[九场小剧场](https://qlglxi.github.io/Backstage-Blackout/#theatre)　·　[剧情与合影设定](STORY.md)
+
+进入 RiNG 地下室后，点击左侧的星门开始冒险，点调音台调整设置。新玩家可以先试试墙上的新手教程。点击散步的小人，听听她们想说什么。
+
+第一层共有 25 波。唤醒高松灯、选好带走的强化后，让爱音、灯、祥子和星石一起入镜。回到地下室后，点舞台上方的相册就能翻看三张合影，也可以更换封面。
+
+![拾遗之森的回程合影](assets/maple-album/01.png)
+
+剧情配有中文字幕和日语合成语音。Live2D 连播需要联网访问 sakiko.app。没有网络时选「离线逐句」。存档随浏览器和网址保存，在不同设备或版本间切换前请先导出存档。
 
 ## 第一次玩
 
 推荐使用电脑、键盘和鼠标。离线版解压整个 ZIP 后双击 `index.html` 即可游玩，无需安装依赖。
 
-选择角色开局，按住鼠标左键持续演奏。身后的双圈重合时按空格，每次充能 5%，踩中 20 次即可释放终演技。两位角色共用能量，换人和受伤都会保留。
+进入编队，选好两名出战角色，按住鼠标左键持续演奏。身后的双圈重合时按空格，每次充能 5%，踩中 20 次即可释放终演技。两位角色共用能量，换人和受伤都会保留。
 
 **按 R 后倒数 3 秒，双圈变金时按空格续拍。** 爱音每接一拍就追斩一次，距离和次数不限。祥子的领域能减慢敌人和飞行物，每接一拍对圈内敌人造成一次伤害。节奏会逐渐加快，断拍或波次结束就收招，祥子被击中也会中断。
 
@@ -24,6 +34,7 @@
 | Q / E | 角色技能 / 演出技 |
 | R | 满能后释放终演技 |
 | Shift / Tab | 滑步闪避 / 换人 |
+| T / V | 呼叫后排支援 / 切换武器 |
 | U / M | 强化图鉴 / 声音开关 |
 | Esc / 回车 | 暂停或返回 / 确认或离开商店 |
 | 主菜单 B / N | 卡组管理 / 音乐场景卡 |

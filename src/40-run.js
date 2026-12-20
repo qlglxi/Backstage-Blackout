@@ -33,12 +33,17 @@
           y + margin >= this.top && y - margin <= this.bottom;
       }
     };
-    this.reset('anon');
+    this.reset('sakiko');
   }
 
   /* ------------------------------------------------------------ 生命周期 */
 
-  Run.prototype.reset = function (charId, relay, encore) {
+  Run.prototype.reset = function (charId, relay, encore, tower) {
+    this.tutorial = null;
+    this.portraitId = null;
+    this.banter = null;
+    this.tower = tower || null;
+    this.zoom=CFG.ZOOM;this.vw=CFG.VW;this.vh=CFG.VH;
     var Save = G.Save;
     var saved = Save.data || Save.load();
     var meta = relay || encore ? Save.defaults() : saved;
@@ -48,7 +53,7 @@
     this.bestWaveAtStart = meta.bestWave;
     this.phase = 'intro';        // intro | rest | wave | shop | levelup | dead
     this.phaseT = 1.2;
-    this.charId = charId || 'anon';
+    this.charId = charId || 'sakiko';
     this.practice = null;
     this.practiceWon = false;
     this.relay = relay || null;
@@ -220,10 +225,15 @@
     Pickups.reset();
     Fx2.reset();
     if (G.Flow) { G.Flow.ok = false; G.Flow._px = -9999; G.Flow._py = -9999; G.Flow._t = 1; }
-    var start = World.findSpawn(CFG.ARENA_W / 2, 25.6 * CFG.TILE, 0, 35);
+    if (this.tower) G.TowerArt.layout(this.tower.floor);
+    var start = this.tower ? {x:37.5*CFG.TILE,y:25.5*CFG.TILE} : World.findSpawn(CFG.ARENA_W / 2, 25.6 * CFG.TILE, 0, 35);
     Player.reset(start.x, start.y);
-    this.cam.x = Player.x - CFG.VW / 2;
-    this.cam.y = Player.y - CFG.VH / 2;
+    if(this.tower){
+      this.tower.field=G.Field.create(this.tower.floor.i);
+      this.tower.report={time:0,total:0,trap:0,trapKills:0,bossHits:0,lost:0,trapLost:0,shield:0};
+    }
+    this.cam.x = Player.x - this.vw / 2;
+    this.cam.y = Player.y - this.vh / 2;
 
     fx.shake = 0;
     fx.hitStop = 0;
@@ -236,12 +246,14 @@
 
   Run.prototype.char = function () { return G.CHARS[this.charId]; };
   Run.prototype.other = function () {
+    if (this.tower) return G.CHARS[this.tower.team.find(id => id !== this.charId)];
     return G.CHARS[this.charId === 'anon' ? 'sakiko' : 'anon'];
   };
 
   /* -------------------------------------------------------------- 对白 ---- */
 
   Run.prototype.say = function (key) {
+    if (this.tower) return;
     var arr = G.LINES[key];
     if (!arr || !arr.length) return;
     this.caption = pick(arr);
@@ -288,7 +300,7 @@
     var self = this;
     // 抽 N 张不重复的、未叠满的卡（「精选歌单」会把 N 变成 4）
     var want = 3 + (this.stats.extraCard || 0);
-    var pool = G.UPGRADES.filter(function (u) {
+    var pool = (this.tower ? G.Tower.cards(this) : G.UPGRADES).filter(function (u) {
       if (self.cardPool && !self.cardPool.ids.has(u.id)) return false;
       if (u.mode === 'normal' && (self.relay || self.encore)) return false;
       if (self.relay && (u.mode === 'crowd' || u.event === 'orb' || u.event === 'kill')) return false;
@@ -308,6 +320,10 @@
       return;
     }
     var chosen = [];
+    if (this.tower) {
+      var reserved = G.Signature.reserve(this,pool);
+      if(reserved>=0)chosen.push(pool.splice(reserved,1)[0]);
+    }
     // 前两格各从基础卡、机制卡中抽一次。某一组抽空时回退到完整候选池。
     while (chosen.length < want && pool.length) {
       var group = chosen.length < 2 ? chosen.length === 1 : null;
@@ -360,8 +376,9 @@
   Run.prototype.swapChar = function () {
     if (this.finale || this.kasumiHold) return;
     if (this.swapCd > 0) { G.Sfx.deny(); G.el.ui.toast('换人冷却中（' + this.swapCd.toFixed(1) + 's）'); return; }
+    if(this.tower){G.Instruments.cancelRecast(this);this.tower.motion=null;}
     var previous = this.char();
-    this.charId = this.charId === 'anon' ? 'sakiko' : 'anon';
+    this.charId = this.other().id;
     var current = this.char();
     this.stats.crit += current.crit - previous.crit;
     this.stats.pierce += current.pierce - previous.pierce;
@@ -395,6 +412,7 @@
     Fx2.burst(Player.x, Player.y - 14, this.char().color, 18, 130);
     G.Sfx.swap();
     G.Riffs.emit(this,'swap',this.charId);
+    if(this.tower)G.Support.event(this,'swap');
     this.say(this.charId === 'sakiko' ? 'swapToSakiko' : 'swapToAnon');
   };
 
@@ -403,15 +421,18 @@
     var ch = this.char(), sk = ch.skill;
     if (this.skillCd > 0) { G.Sfx.deny(); return; }
     this.skillCd = sk.cd * this.stats.cdSkillMul;
+    if(this.tower)G.Support.event(this,'q');
     G.Music.action(this);
     Player.skillT = sk.dur;
     Player.skillAngle = Player.renderAngle;
     var baseDmg = ch.dmg * this.stats.dmgMul * (this.stats.skillDmgMul || 1);
 
-    if (sk.id === 'spin') {
+    if (ch.look) G.TowerCombat.skill(this,baseDmg);
+    else if (sk.id === 'spin') {
       // 爱音：回旋斩
       var range = ch.range * this.stats.rangeMul * sk.rangeMul;
       var pull = (sk.radius || 0) * this.stats.rangeMul;   // 吸附半径：终于真的用上了
+      var spinHit = false;
       var d = baseDmg * sk.dmgMul;
       for (var i = 0; i < Zombies.list.length; i++) {
         var z = Zombies.list[i];
@@ -424,7 +445,7 @@
             var step = Math.min(dd - 16, pull * 0.42);
             World.moveCircle(z, Math.cos(pa) * step, Math.sin(pa) * step, z.r * 0.6);
           }
-          Zombies.damage(z, d, this);
+          if(Zombies.damage(z, d, this)>0)spinHit=true;
           // 击退
           var a = G.angleTo(Player.x, Player.y, z.x, z.y);
           var kb = sk.knock * this.stats.knockMul * (1 - z.def.knockResist);
@@ -455,6 +476,7 @@
       G.Sfx.shootSakiko();
       this.emitLine('skillUnlock', 1);
     }
+    if(this.tower&&!ch.look)G.Signature.play(this,1,spinHit);
     // 「余韵」：技能放完 → 接下来 3.5 秒攻速加成（playerAttack 里读 encoreT）
     if (this.stats.encore) this.encoreT = 3.5;
     if (this.stats.skillSlow) {
@@ -494,6 +516,7 @@
       }
     }
     this.stageSkillCd = skill.cd * this.stats.stageCdMul;
+    if(this.tower)G.Support.event(this,'e');
     G.Music.action(this);
     this.stageCast = {
       performer: ch.id, x: x, y: y, angle: angle, arc: skill.arc || Math.PI * 2, direction: !!skill.arc,
@@ -505,6 +528,8 @@
     };
     if (this.stats.stageShield && this.shield < 100) this.shield = Math.min(100, this.shield + this.stats.stageShield);
     this.stageCast.beat = 0;
+    if(ch.look)G.Instruments.onCast(this,ch,2,this.stageCast);
+    else if(this.tower)G.Signature.play(this,2);
     G.Riffs.emit(this,'stage',this.stageCast);
     Player.face(Math.cos(angle), Math.sin(angle));
     G.Sfx.blip({ type: 'triangle', f0: skill.arc ? 294 : 523, dur: 0.1, gain: 0.12 });
@@ -524,8 +549,9 @@
         G.Acts.animate(cast.angle, cast.remaining ? 1 + (cast.beat-1)%2 : 3, 0.22, true);
         Player.face(Math.cos(cast.angle), Math.sin(cast.angle));
       }
-      var hit = false;
-      var targetCount = Zombies.list.length;
+      var custom = G.CHARS[cast.performer].look;
+      var hit = custom ? G.TowerCombat.stage(this,cast) : false;
+      var targetCount = custom ? 0 : Zombies.list.length;
       for (var i = 0; i < targetCount; i++) {
         var z = Zombies.list[i];
         if (z.dead || dist(cast.x, cast.y, z.x, z.y) > cast.range + z.r) continue;
@@ -534,7 +560,7 @@
           var offset = G.angleTo(cast.x, cast.y, z.x, z.y) - cast.angle;
           if (Math.abs(Math.atan2(Math.sin(offset), Math.cos(offset))) > cast.arc / 2) continue;
         }
-        if (Zombies.damage(z, cast.damage, this) <= 0) continue;
+        if (Zombies.damage(z, cast.damage, this, true, cast.performer) <= 0) continue;
         hit = true;
         if (cast.slow && !z.dead) {
           z.slow = Math.max(0.25, z.slow);
@@ -543,6 +569,7 @@
         if (this.ended) break;
       }
       if (!cast.remaining && hit && !this.ended) this.hp = Math.min(this.stats.hpMax, this.hp + cast.heal);
+      if (custom) continue;
       Fx2.arc(cast.x, cast.y, cast.angle, cast.range, cast.arc, cast.color, 0.31, 1);
       Fx2.burst(cast.x, cast.y, cast.color, 8, 95);
       G.Sfx.blip({ type: cast.direction ? 'triangle' : 'sine', f0: 330 + cast.remaining * 53, dur: 0.15, gain: 0.15 });
@@ -553,15 +580,15 @@
   /** 屏幕坐标（鼠标）→ 世界坐标。画面放大 ZOOM 倍之后不能再直接加 cam */
   Run.prototype.aimWorld = function () {
     return {
-      x: (this.view.ready ? this.view.left : G.snapPixel(this.cam.x)) + G.Input.pointer.x / CFG.ZOOM,
-      y: (this.view.ready ? this.view.top : G.snapPixel(this.cam.y)) + G.Input.pointer.y / CFG.ZOOM
+      x: (this.view.ready ? this.view.left : G.snapPixel(this.cam.x)) + G.Input.pointer.x / this.zoom,
+      y: (this.view.ready ? this.view.top : G.snapPixel(this.cam.y)) + G.Input.pointer.y / this.zoom
     };
   };
 
   Run.prototype.screenPoint = function (x, y) {
     return {
-      x: (x - (this.view.ready ? this.view.left : G.snapPixel(this.cam.x))) * CFG.ZOOM,
-      y: (y - (this.view.ready ? this.view.top : G.snapPixel(this.cam.y))) * CFG.ZOOM
+      x: (x - (this.view.ready ? this.view.left : G.snapPixel(this.cam.x))) * this.zoom,
+      y: (y - (this.view.ready ? this.view.top : G.snapPixel(this.cam.y))) * this.zoom
     };
   };
 
@@ -586,7 +613,7 @@
     if (ch.id === 'anon' && this.stats.rageblade && this.rageStacks > 0) {
       rageMul = 1 / (1 + 0.04 * this.rageStacks);
     }
-    this.weaponCd = ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo') / (this.musicScene?.grade.attackSpeed || 1);
+    this.weaponCd = ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo') * (G.Support.active(this,0) ? .75 : 1) / (this.musicScene?.grade.attackSpeed || 1);
     G.Music.action(this);
     var aim = this.aimWorld();
     var ang = G.angleTo(Player.x, Player.y, aim.x, aim.y);
@@ -595,9 +622,13 @@
     // 先处理攻速卡，再让动作跟随本次实际间隔。每次出手只触发一次普攻事件。
     var beat = G.Acts.attack(this,ang);
     var accent = beat === 3;
+    if(accent&&this.tower)G.Support.event(this,'third');
+    const alt=G.Armory.active(this);
+    if(alt&&ch.look)return G.Armory.attack(this,ch,ang,hitMul,accent,aim);
+    if (ch.look) return G.TowerCombat.attack(this,ch,ang,hitMul,accent);
 
     if (ch.id === 'anon') {
-      var range = ch.range * this.stats.rangeMul * (accent ? 1.2 : 1);
+      var range = ch.range * this.stats.rangeMul * (alt ? 1.78 : 1) * (accent ? 1.2 : 1);
       var arc = ch.arc * (this.stats.arcMul || 1);      // 「弧光扩张」
       var half = arc / 2;
       var hitAny = false;
@@ -610,7 +641,9 @@
         if (d > range + z.r) continue;
         var za = Math.atan2(dy, dx);
         var diff = Math.abs(((za - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-        if (diff > half) continue;
+        if(alt){
+          if(diff>Math.PI/2||d*Math.sin(diff)>z.r+(accent?17:9)*(this.stats.arcMul||1)||!World.lineClear(Player.x,Player.y,z.x,z.y))continue;
+        }else if (diff > half) continue;
         if (Zombies.damage(z, dmg, this, true) <= 0) continue;
         // 「休止符」：近战命中同样减速
         if (this.stats.slow) {
@@ -623,12 +656,16 @@
         if (this.stats.wall) this.shield = Math.min(240, this.shield + 3 * this.stats.wall);
         hitAny = true;
       }
-      G.Acts.sweep(ang,range,arc,beat);
+      if(this.tower)G.Signature.attack(this,ang,hitAny,accent);
+      if(alt)G.Armory.beam(this,Player,Player.x+Math.cos(ang)*range,Player.y+Math.sin(ang)*range,ch.color,accent?12:6);
+      else G.Acts.sweep(ang,range,arc,beat);
       if (hitAny) {
         fx.addShake(accent ? 2.8 : 1.25);
         fx.hitStop = Math.min(this.weaponCd * 0.14, accent ? 0.047 : 0.018);
       }
     } else {
+      if(this.tower)G.Signature.attack(this,ang,false,accent);
+      if(alt)return G.Armory.keys(this,ch,ang,hitMul,accent);
       var shots = 1 + this.stats.multi;
       var spread = 0.09 * (shots - 1);
       // 和弦固定加两个泛音，放在原扇形两侧，多重音符不会再次乘三。
@@ -649,6 +686,14 @@
   /* ---------------------------------------------------------------- 波次 -- */
 
   Run.prototype.startWave = function () {
+    if (this.tower) {
+      if (this.tower.training) return G.Tower.wave(this);
+      return G.Director.play(G.Director.key(this.tower.floor.i,this.wave+1),()=>{
+        const start=()=>G.Tower.wave(this);
+        if(this.tower.floor.i===0&&this.wave===24)return G.MapleAlbum.guardian(start);
+        start();
+      });
+    }
     var w = this.wave + 1;
     this.wave = w;
     var W = G.WAVES;
@@ -707,6 +752,7 @@
   };
 
   Run.prototype.waveUpdate = function (dt) {
+    if(this.tutorial)return;
     if (this.encore) {
       G.Encore.advance(this, dt);
       return;
@@ -720,7 +766,7 @@
     while (this.spawnQueue.length && this.spawnQueue[0].t <= this.spawnTimer) {
       var item = this.spawnQueue.shift();
       this.lastEntrance = this.spawnTimer;
-      var def = item.boss ? G.BossCatalog.definition(item.id, item.look) : G.ENEMIES[item.id];
+      var def = item.def || (item.boss ? G.BossCatalog.definition(item.id, item.look) : G.ENEMIES[item.id]);
       // 出场距离比视野略大：一进场就在屏幕里（数值表可调）
       var W2 = G.WAVES;
       var sp = World.findSpawn(Player.x, Player.y,
@@ -729,7 +775,7 @@
       var z = Zombies.spawn(def, sp.x, sp.y, this.wave, { elite: item.elite });
       if (item.boss) { this.bossAlive = z; this.bossIntroT = 2.2; }
       if (item.elite) {
-        this.toastMsg('精英保镖出现！', C.gold);
+        this.toastMsg(this.tower ? '精英异兽出现！' : '精英保镖出现！', C.gold);
         G.Sfx.boss();
         fx.addFlash(0.18, '#f0c33c');
       }
@@ -759,8 +805,8 @@
     this.captionT = 0;
     if (!this.relay) this.revivesLeft = 0;
     Player.reset(CFG.ARENA_W / 2, CFG.ARENA_H / 2);
-    this.cam.x = Player.x - CFG.VW / 2;
-    this.cam.y = Player.y - CFG.VH / 2;
+    this.cam.x = Player.x - this.vw / 2;
+    this.cam.y = Player.y - this.vh / 2;
     this.view.ready = false;
     var x = Player.x + 122, y = Player.y - 22;
     var spawn = World.blocked(x, y, def.r) ? World.findSpawn(Player.x, Player.y, 120, 148, def.r) : { x: x, y: y };
@@ -824,6 +870,7 @@
       this.hp = Math.min(this.stats.hpMax, this.hp + this.stats.hpMax * 0.08);
     }
     G.Sfx.pick();
+    if (this.tower && this.wave === 25) return G.Tower.complete(this);
     if (this.wave % G.WAVES.bossEvery === 0) {
       this.openShop();
     } else {
@@ -855,8 +902,9 @@
   /** 「舞台馈赠」用：随机挑一张"已叠过且没满"的卡再叠一层，成功返回 true */
   Run.prototype.giftRandomUpgrade = function () {
     var pool = [];
-    for (var i = 0; i < G.UPGRADES.length; i++) {
-      var u = G.UPGRADES[i];
+    var cards = this.tower ? G.Tower.cards(this) : G.UPGRADES;
+    for (var i = 0; i < cards.length; i++) {
+      var u = cards[i];
       var st = this.upgradeStacks[u.id] || 0;
       if (st <= 0) continue;                     // 只送已有的
       if (u.max && st >= u.max) continue;        // 叠满的不送
@@ -923,6 +971,7 @@
 
   Run.prototype.settleRun = function (voluntary) {
     if (this.ended || this.practice) return;
+    if (this.tutorial) {G.game.toMenu();return;}
     if (this.encore) {
       G.Encore.finish(this, voluntary);
       return;
@@ -1013,6 +1062,7 @@
     if (this.phase === 'dead') { this.phaseT += dt; return; }
 
     this.time += dt;
+    if(this.tower&&this.phase==='wave')this.tower.report.time+=dt;
     G.Riffs.tick(this);
     if (this.ended) return;
 
@@ -1033,7 +1083,8 @@
     if (Player.flash > 0) Player.flash -= dt;
 
     var canAct = (this.phase === 'wave' || this.phase === 'rest' || this.phase === 'intro') && !Player.dead;
-    if (canAct && G.Input.pointer.down) this.playerAttack();
+    if (canAct && (!this.tutorial || this.tutorial.step==='combat') && G.Input.pointer.down) this.playerAttack();
+    if (canAct && this.tower) {G.TowerCombat.tick(this,dt);G.Support.tick(this,dt);if(!this.tutorial)G.Field.tick(this,dt);if(Player.dead||this.ended)return;}
     if (canAct) this.updateStageSkill(dt);
     if (canAct && this.finale) G.Finale.update(this, dt);
 
@@ -1191,18 +1242,25 @@
       this.hurtStreakT = 0.2;
     }
 
+    G.Tutorial.listen(this);
     // 对白气泡倒计时
     if (this.captionT > 0) this.captionT -= dt;
     if (this.toastT > 0) this.toastT -= dt;
     if (this.bossIntroT > 0) this.bossIntroT -= dt;
 
     // 镜头跟随（带一点前瞻）。鼠标是屏幕坐标，先 ÷ ZOOM 换回世界像素
-    var lookX = (clamp(G.Input.pointer.x, 0, CFG.VIEW_W) - CFG.VIEW_W / 2) / CFG.ZOOM;
-    var lookY = (clamp(G.Input.pointer.y, 0, CFG.VIEW_H) - CFG.VIEW_H / 2) / CFG.ZOOM;
-    var tx = Player.x + lookX * CFG.CAMERA_LOOK + Player.vx * 0.075 - CFG.VW / 2;
-    var ty = Player.y + lookY * CFG.CAMERA_LOOK + Player.vy * 0.075 - CFG.VH / 2;
-    tx = clamp(tx, 0, CFG.ARENA_W - CFG.VW);
-    ty = clamp(ty, 0, CFG.ARENA_H - CFG.VH);
+    var lookX = (clamp(G.Input.pointer.x, 0, CFG.VIEW_W) - CFG.VIEW_W / 2) / this.zoom;
+    var lookY = (clamp(G.Input.pointer.y, 0, CFG.VIEW_H) - CFG.VIEW_H / 2) / this.zoom;
+    var tx = Player.x + lookX * CFG.CAMERA_LOOK + Player.vx * 0.075 - this.vw / 2;
+    var ty = Player.y + lookY * CFG.CAMERA_LOOK + Player.vy * 0.075 - this.vh / 2;
+    // 远景时让守层者的起手动作进入画面，保留准星前瞻。连斩时镜头跟随玩家。
+    if(this.tower && this.zoom===3 && this.bossAlive && !this.bossAlive.dead && !this.finale?.blink){
+      var boss=this.bossAlive;
+      tx=Player.x-this.vw/2+clamp((boss.x-Player.x)*.34+lookX*.1,-this.vw*.19,this.vw*.19);
+      ty=Player.y-this.vh/2+clamp((boss.y-Player.y-13)*.43+lookY*.08,-this.vh*.25,this.vh*.19);
+    }
+    tx = clamp(tx, 0, CFG.ARENA_W - this.vw);
+    ty = clamp(ty, 0, CFG.ARENA_H - this.vh);
     var follow = this.finale?.blink ? 1 : clamp(dt * 7, 0, 1);
     this.cam.x = G.lerp(this.cam.x, tx, follow);
     this.cam.y = G.lerp(this.cam.y, ty, follow);
@@ -1229,24 +1287,26 @@
       shx = Math.sin(this.time * 53 + 0.4) * fx.shake;
       shy = Math.sin(this.time * 71 + 0.9) * fx.shake;
     }
-    var camX = G.snapPixel(clamp(this.cam.x + shx, 0, CFG.ARENA_W - CFG.VW));
-    var camY = G.snapPixel(clamp(this.cam.y + shy, 0, CFG.ARENA_H - CFG.VH));
+    var camX = G.snapPixel(clamp(this.cam.x + shx, 0, CFG.ARENA_W - this.vw));
+    var camY = G.snapPixel(clamp(this.cam.y + shy, 0, CFG.ARENA_H - this.vh));
     var view = this.view;
     view.ready = true;
     view.left = camX; view.top = camY;
-    view.right = camX + CFG.VW; view.bottom = camY + CFG.VH;
+    view.right = camX + this.vw; view.bottom = camY + this.vh;
 
     ctx.clearRect(0, 0, CFG.VIEW_W, CFG.VIEW_H);
     ctx.save();
     // 缩放整个世界。主角可在同一镜头里使用半单位像素绘制细节。
-    ctx.scale(CFG.ZOOM, CFG.ZOOM);
+    ctx.scale(this.zoom, this.zoom);
     ctx.translate(-camX, -camY);
 
-    this.drawGround(ctx, camX, camY);
+    if (this.tower) {G.TowerArt.ground(ctx,this,camX,camY);G.Field.ground(ctx,this);}
+    else this.drawGround(ctx, camX, camY);
     if (this.encore) G.Encore.drawSpot(ctx, this);
     this.drawStageSkill(ctx);
     if (this.finale) G.Finale.ground(ctx, this.finale);
     Fx2.drawDecals(ctx, view);
+    if (this.tower) {G.Support.draw(ctx,this);G.Armory.draw(ctx,this);G.Signature.draw(ctx,this);G.Instruments.draw(ctx,this);G.TowerCombat.warnings(ctx,this);}
     Zombies.drawWarnings(ctx);
     Zombies.drawKnockdowns(ctx, view);
     Pickups.draw(ctx, this, view);
@@ -1257,13 +1317,16 @@
       var z = Zombies.list[i];
       if (!z.dead && view.contains(z.x, z.y, z.size * 0.75 + 4)) drawables.push(z);
     }
+    if(this.tower)G.Rail.queue(this,drawables);
     drawables.push(Player);
     drawables.sort(compareActorY);
     for (i = 0; i < drawables.length; i++) {
       if (drawables[i] === Player) Player.draw(ctx, this);
+      else if(drawables[i].train)G.Rail.body(ctx,this,drawables[i]);
       else Zombies.draw(ctx, drawables[i], this);
     }
     drawables.length = 0;
+    if(this.tower)G.Instruments.marks(ctx,this);
 
     for (i = 0; i < Bullets.list.length; i++) {
       var bullet = Bullets.list[i];
@@ -1274,7 +1337,9 @@
     if (this.finale && !this.finale.blink) G.Finale.draw(ctx, this);
     Fx2.drawParts(ctx, view);
     Fx2.drawFloats(ctx, view);
-    this.drawWalls(ctx, camX, camY);
+    if (this.tower) G.TowerArt.walls(ctx,this,camX,camY);
+    else this.drawWalls(ctx, camX, camY);
+    if(this.tower)G.Field.night(ctx,this);
     if (this.finale?.blink) G.Finale.draw(ctx, this);
 
     ctx.restore();
@@ -1307,6 +1372,7 @@
   Run.prototype.drawStageSkill = function (ctx) {
     var cast = this.stageCast;
     if (!cast) return;
+    if (G.CHARS[cast.performer].look) return G.TowerCombat.stagePreview(ctx,cast);
     ctx.save();
     ctx.beginPath();
     if (cast.direction) ctx.moveTo(cast.x, cast.y);
