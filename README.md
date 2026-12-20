@@ -4,6 +4,18 @@
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
+## v0.4.1 · 手机操作
+
+手机浏览器打开试玩页即可。建议横屏，左手拖动摇杆，右手点按技能或滑步。默认瞄准并攻击视野内最近的无遮挡敌人。拖动「攻击」可以手动指定方向，「自动开」可切换为手动开火。两圈重合时点「节拍」，长音要按住。支援键在编入后排后出现。竖屏提供大字对话、技能名称和状态栏。
+
+手机默认逐句播放剧情。可以在剧场切换 Live2D 连播，连播需要网络。电脑仍用键鼠。[强制触控](https://qlglxi.github.io/Backstage-Blackout/?mobile=1) · [强制键鼠](https://qlglxi.github.io/Backstage-Blackout/?mobile=0)
+
+### 同一 Wi-Fi 试玩
+
+电脑已安装 Node.js 18 或更新版本时，解压离线包，在含 index.html 的目录运行 `node dev/phone.js`。多个网卡时按提示选择手机所在网络。用手机浏览器打开命令行显示的地址，按 Ctrl+C 停止。只在可信的家庭网络使用，地址每次启动都会改变。电脑和手机需能互相访问，访客网络的设备隔离可能阻止连接。这个入口不需要访问 GitHub，联网连播和外部编辑器除外。
+
+进度按浏览器和站点分别保存。更换网址或设备前请通过「存档管理」导出，再在目标设备导入。
+
 ## v0.4.0 · 地下室基建与潮汐水庭
 
 [在线试玩](https://qlglxi.github.io/Backstage-Blackout/) · [六篇四格](https://qlglxi.github.io/Backstage-Blackout/#strips) · [日常与水庭](https://qlglxi.github.io/Backstage-Blackout/#stories)

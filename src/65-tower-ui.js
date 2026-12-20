@@ -133,7 +133,7 @@
       '<p>每层 25 波 · 逢 5 迎战<br>击败守层者后可编入队伍</p></aside><section>'+
       '<div class="scene"><canvas width="480" height="128" id="twScene"></canvas><div class="scape"></div><div class="stageTitle"><small>FLOOR　'+pad(floor+1)+'　/　08</small><h2>'+f.title+'</h2><span>25 波守层者　<b>'+f.look.name+'</b>　<button data-demo>招式预览</button></span></div><canvas id="twActor" class="pixel" width="176" height="128"></canvas></div>'+
       '<div class="floorRule"><b>'+G.Field.rules[f.i][0]+'</b><span>'+G.Field.rules[f.i][1]+'</span><small>C 切换视角</small></div>'+
-      '<div class="row heads"><h3>出战编队</h3><small>Tab 切换两名主控　·　T 后排支援</small></div><div class="team">'+group+backSlot()+'<button data-swap aria-label="交换首发">⇄</button></div>'+
+      '<div class="row heads"><h3>出战编队</h3><small>'+(G.Touch?.enabled?'战斗中点换人或支援':'Tab 切换两名主控　·　T 后排支援')+'</small></div><div class="team">'+group+backSlot()+'<button data-swap aria-label="交换首发">⇄</button></div>'+
       '<div class="bench">'+roster+'</div>'+
       (slot===2?'<div class="backHint"><small>仅提供被动和 T 技能 · '+(reserve?'点主控头像可与后排对调':'点空闲角色头像加入后排')+'</small>'+(reserve?'<button data-clear>移出后排</button>':'')+'</div>':weapons(team[slot]))+
       '<div class="moves" id="twMoves">'+(slot===2?backInfo(reserve):info(team[slot]))+'</div>'+

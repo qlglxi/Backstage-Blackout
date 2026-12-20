@@ -216,6 +216,11 @@
       overlay.classList.add('tdChapterFilm','tdMaple');
       const head=get('strong');
       head.after(select);
+      const transcript=G.Touch?.enabled?document.createElement('button'):null;
+      if(transcript){
+        transcript.className='mtTranscript';transcript.onclick=step;
+        screen.after(transcript);
+      }
       const control=(target,name)=>{
         const b=document.createElement('button');b.textContent=name;target.before(b);return b;
       };
@@ -269,7 +274,7 @@
       }
       replay.onclick=()=>{quiet();speak(true);btn.focus({preventScroll:true})};
       back.dataset.back='';
-      let live=options.live??(navigator.onLine&&localStorageMode()!=='local'),part=scene;
+      let live=options.live??(navigator.onLine&&(localStorageMode()||(G.Touch?.enabled?'local':'live'))==='live'),part=scene;
       const initial=options.gallery?Number(location.hash.match(/^#theatre-([1-9])$/)?.[1]):0;
       if(initial){
         part=choices.find(s=>s.pages.some(p=>p.n===initial));
@@ -309,7 +314,8 @@
         const p=part.pages[pos],last=pos===part.pages.length-1;
         select.value=p.n;back.disabled=pos===0;
         btn.textContent=(last?nextText():'下一句')+' →';
-        status.textContent=(pos+1)+' / '+part.pages.length+'　·　点击或空格继续';
+        status.textContent=(pos+1)+' / '+part.pages.length+(transcript?'　·　点击继续':'　·　点击或空格继续');
+        if(transcript)transcript.textContent=(p.who?p.who+'　':'')+p.text;
         view.draw(p,pos);speak();
   
       }
@@ -320,6 +326,7 @@
         from=part.pages.findIndex(p=>p.n===n);
         pos=from;sub=part.pages.slice(from);
         select.value=n;head.textContent=part.title;
+        if(transcript)transcript.hidden=live;
         auto.hidden=back.hidden=replay.hidden=live;
         dub.textContent=voiced?'日语配音 ✓':'配音已关';
         dub.hidden=!!part.cast;replay.hidden=live||!!part.cast;

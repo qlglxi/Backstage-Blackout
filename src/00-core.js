@@ -158,6 +158,13 @@
         return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
       }
 
+      canvas.addEventListener('pointerdown', function(e) {
+        if (e.pointerType === 'mouse' || !G.Touch?.enabled) return;
+        e.preventDefault();
+        var p = toLocal(e);
+        pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
+        pressed.click = true;
+      });
       canvas.addEventListener('mousemove', function (e) {
         var p = toLocal(e);
         pointer.x = p.x; pointer.y = p.y; pointer.inside = true;
@@ -178,11 +185,13 @@
     },
 
     /** 某键这一帧是否刚按下（边沿触发） */
+    press: function (k) { pressed[k] = true; },
     wasPressed: function (k) { return !!pressed[k]; },
 
     clear: function () {
       for (var k in keys) keys[k] = false;
       pointer.down = false;
+      G.Touch?.reset();
       G.Input.endFrame();
     },
     /** 每帧末调用：清掉边沿标记 */
@@ -198,6 +207,7 @@
       if (keys.w || keys.up) y -= 1;
       if (keys.s || keys.down) y += 1;
       var len = Math.sqrt(x * x + y * y);
+      if (!len && G.Touch?.axis) return G.Touch.axis;
       if (len > 0) { x /= len; y /= len; }
       return { x: x, y: y, len: Math.min(1, len) };
     }

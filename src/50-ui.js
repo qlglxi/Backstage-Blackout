@@ -1661,6 +1661,11 @@
     ctx.restore();
   }
 
+  ui.touch = {
+    menu: id => menuAction(G.game,id), pause: pauseAction, party: backToParty,
+    get guided(){return guidedShop;},
+    leave(){if(guidedShop)leaveShop();else ui.screen='menu';}
+  };
   ui.draw = draw;
   ui.tick = function (dt) { ui.t += dt; if(ui.screen==='menu')ui.roomTime=(ui.roomTime||0)+dt; };
   G.UI = ui;

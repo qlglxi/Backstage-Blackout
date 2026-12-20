@@ -34,13 +34,15 @@
     return;
   }
   function fit() {
+    var area = G.Touch?.bounds();
     var ratio = CFG.VIEW_W / CFG.VIEW_H;
-    var cw = Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight * ratio)));
+    var cw = Math.max(1, Math.floor(Math.min(area?.w || window.innerWidth, (area?.h || window.innerHeight) * ratio)));
     var ch = Math.max(1, Math.round(cw / ratio));
+    if(area) G.Touch.place(canvas,cw,ch,area);
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
     // 合成画布直接对齐显示设备的像素，避免浏览器又做一次缩放。
-    var density = Math.min(window.devicePixelRatio || 1, 2560 / cw);
+    var density = Math.min(window.devicePixelRatio || 1, (area ? CFG.VIEW_W : 2560) / cw);
     var pw = Math.max(1, Math.round(cw * density));
     var ph = Math.max(1, Math.round(ch * density));
     if (canvas.width !== pw) canvas.width = pw;
@@ -192,6 +194,7 @@
     last = now;
     if (dt < 0) dt = 0;            // 时间戳回退（切标签页/系统调整时钟）保护
     if (dt > 0.25) dt = 0.25;      // 切标签页回来不要瞬移
+    G.Touch?.sync(game);
     if(game.screen==='menu')G.Residence.tick(dt);
     if(comic?.open||document.getElementById('chapter-one')?.open){acc=0;G.Input.endFrame();return;}
     if (document.getElementById('game-settings')?.open || G.TowerUI.isOpen() || G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
@@ -369,6 +372,7 @@
 
     // 菜单保持静音，在玩家操作时解锁浏览器音频。
     G.Input.bind(canvas);
+    G.Touch?.bind(fit);
     function unlockSound() {
       if (G.Sfx.enabled && G.Sfx.ctx && G.Sfx.ctx.state === 'suspended') G.Sfx.ctx.resume().catch(function () {});
     }

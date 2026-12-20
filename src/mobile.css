@@ -1,0 +1,141 @@
+/* The arena keeps its original world coordinates. Only the phone controls reflow. */
+.mobile body{background:radial-gradient(ellipse at 70% 10%,#40202d,transparent 65%),#100f18;overscroll-behavior:none}
+.mobile #game{position:fixed;touch-action:none;-webkit-touch-callout:none}
+.mobile button,.mobile select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mobile dialog{box-sizing:border-box;overscroll-behavior:contain}
+#touchUI{
+  --size:clamp(42px,min(8.2vw,14.4dvh),72px);
+  position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  pointer-events:none;z-index:4;color:#fff6ef;font:bold 14px/1.35 "Microsoft YaHei",sans-serif;
+  -webkit-touch-callout:none;user-select:none
+}
+#touchUI[hidden],#touchUI [hidden],#touchUI :empty:is(.mtTip,.mtPanel,small){display:none}
+#touchUI *{box-sizing:border-box}
+#touchUI button,.mtStick{pointer-events:auto;touch-action:none;border:1px solid #fff3;background:#211e30de;border-radius:12px;color:inherit;font:inherit;cursor:pointer;padding:0;box-shadow:0 3px 10px #07051840,inset 0 1px #ffffff0a}
+#touchUI button.held,#touchUI button:active,.mtStick.held{background:#823656;border-color:#ffc6da}
+#touchUI button:disabled{opacity:.34}
+.mtBar,.mtLeft,.mtRight,.mtTip,.mtPanel,.mtStick{position:absolute}
+.mtBar{top:6px;left:8px;right:8px;display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.mtBar strong{margin-right:auto;font-size:13px;letter-spacing:.5px;text-shadow:0 1px 4px black}
+#touchUI .mtBar button{font-size:12px;min-width:42px;min-height:36px;border-radius:9px;padding:0 8px}
+#touchUI .mtBar [aria-pressed=true]{background:#175250db;color:#c2fff3;border-color:#93f4d789}
+.mtStick{bottom:6%;left:5%;width:calc(var(--size)*2.24);aspect-ratio:1;border-radius:50%;background:radial-gradient(#23203655,#20223d99);border:2px solid #d2e7ff63;display:grid;place-items:center}
+.mtStick:before{content:"";position:absolute;inset:16%;border:1px dashed #fff4;border-radius:50%}
+.mtStick i{width:39%;aspect-ratio:1;background:linear-gradient(145deg,#f4efffbb,#b0b5deaa);box-shadow:0 3px 9px #0004;border:1px solid #fff9;border-radius:50%}
+.mtLeft,.mtRight{bottom:5%;display:grid;gap:8px;align-items:center}
+.mtLeft{left:calc(5% + var(--size)*2.38)}
+.mtRight{right:3%;grid-template-columns:repeat(3,var(--size))}
+#touchUI .mtDeck button{width:var(--size);height:var(--size);border-radius:50%;border:1.5px solid #ffffff68;background:#211e30b8;text-shadow:0 1px 3px #100b18;font-size:clamp(12px,calc(var(--size)*.26),16px)}
+#touchUI .mtDeck [data-key=fire]{background:#962e50d9;border-color:#ffc3d4;transform:scale(1.12)}
+#touchUI .mtDeck [data-key=space],#touchUI .mtDeck [data-key=t]{background:#2d526fc9;border-color:#b6e6ff}
+#touchUI .mtDeck .ready{background:#99551b;border-color:#ffdd98;box-shadow:0 0 14px #ffbb7190}
+#touchUI .mtDeck .held{background:#c06985;border-color:white;transform:scale(.95)}
+#touchUI small{display:block;color:#ffe4b4;font-size:11px}
+.mtTip{top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;background:#151024e8;border:1px solid #f5cc806b;color:#ffe0ae;border-radius:8px;padding:6px 14px;text-align:center}
+.mtPanel{pointer-events:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,95%);max-height:96%;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid #63414e;background:linear-gradient(145deg,#321f2d,#181723 65%);border-radius:16px;padding:16px;box-shadow:0 0 0 160vmax #080710c9}
+.mtPanel h2,.mtPanel p{margin:0;grid-column:1/-1}
+.mtPanel h2{font-size:18px;margin-bottom:4px;letter-spacing:1px;color:#ffdfb1}
+.mtPanel p{font-size:13px;color:#d0c1ce;font-weight:400;line-height:1.65;text-align:center}
+#touchUI .mtPanel button{touch-action:manipulation;min-height:46px;background:#382d3d;padding:12px 10px;font-size:15px}
+#touchUI .mtPanel span{display:block;font-size:13px;font-weight:400;line-height:1.6;color:#f2dfe7;margin-top:6px}
+#touchUI .mtPanel .primary{background:linear-gradient(110deg,#a43558,#792442);border-color:#ee9cb6}
+#touchUI .mtPanel button:active{background:#6f3f58}
+#touchUI[data-mode=levelup] .mtPanel{grid-template-columns:repeat(3,minmax(0,1fr))}
+#touchUI[data-mode=levelup] button{text-align:left;align-self:stretch;border-top:3px solid #d1b5fa}
+#touchUI .mtPanel button.rare{border-color:#8bd1ff}
+#touchUI .mtPanel button.epic{border-color:#ffd081}
+#touchUI .mtPanel button.legendary{border-color:#ff8c62}
+#touchUI:is([data-mode=dead],[data-mode=back],[data-mode=home],[data-mode=talk]) .mtPanel{display:flex;bottom:6px;top:auto;transform:translateX(-50%);justify-content:center;box-shadow:none;background:none;gap:5px;border:none;padding:4px;width:100%;pointer-events:none}
+#touchUI[data-mode=home] .mtPanel button{min-height:37px;padding:4px 9px;font-size:13px}
+#touchUI[data-mode=home] p,#touchUI[data-mode=home] strong{display:none}
+#touchUI[data-mode=talk] .mtPanel span{display:none}
+#touchUI[data-mode=dead] .mtPanel button{min-width:112px}
+.mobile #tower,.mobile #ringPlan,.mobile #ringChapters,.mobile #twDirector,.mobile #mapleAlbum,.mobile #game-settings,.mobile #save-tools{
+  max-height:calc(98dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:calc(98vw - env(safe-area-inset-left) - env(safe-area-inset-right));overflow:auto
+}
+.mobile #tower .shell{padding:12px}
+.mobile #tower header{gap:8px;flex-wrap:wrap}
+.mobile #tower button,.mobile #ringPlan button,.mobile #ringChapters button{min-height:38px}
+@media(orientation:portrait){
+  #touchUI{--size:clamp(42px,min(14vw,8.7dvh),74px)}
+  #touchUI .mtBar strong{font-size:12px}
+  #touchUI .mtBar button{padding-inline:6px}
+  #touchUI .mtStick{left:4%;bottom:6%}
+  #touchUI .mtLeft{left:4%;bottom:calc(6% + var(--size)*2.5);grid-auto-flow:column}
+  #touchUI .mtRight{right:4%;bottom:6%}
+  #touchUI .mtTip{top:calc(var(--edge) + 12px)}
+  #touchUI[data-mode=home] .mtPanel,#touchUI[data-mode=talk] .mtPanel,#touchUI[data-mode=dead] .mtPanel{
+    display:grid;top:calc(var(--edge) + 10px);bottom:auto;max-height:calc(100% - var(--edge) - 14px);width:min(95%,520px);pointer-events:auto;padding:8px;gap:10px
+  }
+  #touchUI[data-mode=home] .mtPanel button{min-height:50px;font-size:16px}
+  #touchUI[data-mode=home] p,#touchUI[data-mode=home] strong,#touchUI[data-mode=talk] .mtPanel span{display:block}
+  #touchUI[data-mode=talk] .mtPanel button,#touchUI[data-mode=home] .primary,#touchUI[data-mode=dead] .primary{grid-column:1/-1}
+  #touchUI[data-mode=talk] .mtPanel button{text-align:left;background:#372534;color:#ffd4a4;padding:20px}
+  #touchUI[data-mode=talk] .mtPanel span{font-size:17px;color:white}
+  #touchUI:is([data-mode=levelup],[data-mode=shop],[data-mode=meta]) .mtPanel{grid-template-columns:1fr}
+  .mobile #tower .team{gap:6px}
+  .mobile #tower .team .member{flex-direction:column;justify-content:center;text-align:center;gap:3px;padding:6px 2px}
+  .mobile #tower .backInfo{grid-template-columns:1fr}
+  .mobile #tower .floorRule{flex-wrap:wrap}
+  .mobile #tower .controls button{white-space:normal}
+  .mobile #tower header h1{font-size:20px}
+}
+@media(max-width:740px) and (orientation:landscape){
+  #touchUI[data-mode=home] .mtPanel{gap:3px}
+  #touchUI[data-mode=home] .mtPanel button{font-size:12px;padding:3px 5px;flex-shrink:1}
+}
+@media(max-height:360px) and (orientation:landscape){
+  #touchUI .mtStick,#touchUI .mtLeft,#touchUI .mtRight{bottom:3%}
+  #touchUI .mtTip{font-size:12px;top:42px;padding:4px 9px}
+}
+
+.mtDetail{display:none}
+.mobile #twDirector .tdMaple .mtTranscript{white-space:pre-line;background:#241923;border:0;border-radius:0;width:100%;text-align:left;display:block;font-size:16px;padding:14px;color:#ffeddc;line-height:1.65;min-height:94px}
+.mobile #twDirector .tdMaple button{min-height:38px}
+.mobile #twDirector .tdMaple .tdScreen{margin:auto}
+@media(orientation:landscape){
+  .mobile #twDirector:has(.mtTranscript:not([hidden])){width:min(96vw,1100px);min-width:0}
+  .mobile #twDirector .tdMaple:has(.mtTranscript:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) 30%}
+  .mobile #twDirector .tdMaple:has(.mtTranscript:not([hidden])) :is(header,footer){grid-column:1/-1}
+  .mobile #twDirector .tdMaple .mtTranscript{font-size:15px;align-self:stretch;max-height:calc(94dvh - 103px);overflow:auto}
+  .mobile #twDirector .tdMaple .tdScreen,.mobile #twDirector .tdMaple .ms canvas{max-height:calc(94dvh - 104px)}
+  #touchUI[data-mode=fight] .mtBar strong{font-size:12px;background:#141322d9;padding:6px 9px;border-radius:7px;max-width:25%}
+  #touchUI .mtTip{max-width:54%;font-size:13px}
+}
+@media(orientation:portrait){
+  .mobile #twDirector .tdMaple :is(header,footer){flex-wrap:wrap}
+  .mobile #twDirector .tdMaple header select{min-width:130px;min-height:38px}
+  .mobile #twDirector .tdMaple .mtTranscript{min-height:132px;font-size:17px}
+  #touchUI[data-mode=fight] .mtDetail{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;position:absolute;top:calc(var(--edge) + 10px);left:5%;width:90%;padding:15px;background:linear-gradient(115deg,#3c2334,#201b2c);border:1px solid #724453;border-radius:12px}
+  .mtDetail b,.mtDetail p{grid-column:1/-1}
+  .mtDetail b{color:#ffdec0;letter-spacing:1px}
+  .mtDetail meter{width:100%;height:14px}
+  .mtDetail meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#e884a2,#ffcf93)}
+  .mtDetail p,.mtDetail span{font-size:12px;margin:0;color:#ead3dc}
+  #touchUI .mtDetail:not([hidden])+.mtTip{top:calc(var(--edge) + 134px);max-width:90%;font-size:14px;line-height:1.55}
+}
+@media(orientation:portrait) and (max-height:690px), (orientation:portrait) and (min-aspect-ratio:2/3){
+  #touchUI[data-mode=fight] .mtDetail{display:none}
+  #touchUI .mtDetail:not([hidden])+.mtTip{top:calc(var(--edge) + 8px)}
+  #touchUI .mtStick,#touchUI .mtRight{bottom:3%}
+  #touchUI .mtLeft{bottom:calc(3% + var(--size)*2.4)}
+}
+
+.mobile #twDirector .tdMaple .tdScreen{width:100%;min-width:0}
+@media(orientation:landscape){
+  .mobile #twDirector .tdMaple .tdScreen{width:min(100%,calc((94dvh - 104px)*16/9))}
+  .mobile #twDirector .tdMaple .mtTranscript{min-width:0;min-height:0}
+}
+@media(max-width:380px) and (orientation:portrait){
+  .mobile #twDirector .tdMaple header select{min-width:90px}
+  .mobile #twDirector .tdMaple header{gap:4px;padding:5px}
+  .mobile #twDirector .tdMaple header button{padding-inline:4px}
+  #touchUI .mtBar{gap:3px;left:4px;right:4px}
+  #touchUI .mtBar button{min-width:36px;padding-inline:5px}
+  #touchUI .mtBar strong{font-size:11px}
+}
+@media(orientation:portrait){
+  .mobile #chapter-one .store-caption{position:static;font-size:15px;line-height:1.7;padding:12px 16px}
+  .mobile #chapter-one #store-door{top:10%;height:46%}
+  .mobile #chapter-one #store-door span{padding:.4em;white-space:nowrap}
+}

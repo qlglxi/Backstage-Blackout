@@ -20,7 +20,7 @@ const SRC = path.join(ROOT, 'src');
 
 const FILES = [
   '00-core.js', '05-player-pixels.js', '06-guard-pixels.js', '07-boss-catalog.js', '10-sprites.js', '20-data.js',
-  '30-entities.js', '31-performance.js', '32-character-bosses.js', '35-live-cards.js', '40-run.js', '42-encore.js', '43-chart.js', '43-music.js', '44-finale.js', '50-ui.js', '55-boss-studio.js', '56-upgrades.js', '57-decks.js', '58-pools.js', '59-deck-ui.js', '60-music-room.js', '75-voices.js', '75-speech.js', '61-story.js', '61-signatures.js', '60-album.js', '62-tower.js', '63-tower-combat.js', '64-tower-art.js', '66-tower-motion.js', '67-instruments.js', '68-armory.js', '69-field.js', '70-support.js', '71-rail.js', '72-director.js', '65-tower-ui.js', '73-tutorial.js', '74-basement.js', '75-backgrounds.js', '75-sakiko.js', '76-maple-stage.js', '77-script.js', '77-residence.js', '78-chapters.js', '79-tide.js', '90-main.js'
+  '30-entities.js', '31-performance.js', '32-character-bosses.js', '35-live-cards.js', '40-run.js', '42-encore.js', '43-chart.js', '43-music.js', '44-finale.js', '50-ui.js', '55-boss-studio.js', '56-upgrades.js', '57-decks.js', '58-pools.js', '59-deck-ui.js', '60-music-room.js', '75-voices.js', '75-speech.js', '61-story.js', '61-signatures.js', '60-album.js', '62-tower.js', '63-tower-combat.js', '64-tower-art.js', '66-tower-motion.js', '67-instruments.js', '68-armory.js', '69-field.js', '70-support.js', '71-rail.js', '72-director.js', '65-tower-ui.js', '73-tutorial.js', '74-basement.js', '75-backgrounds.js', '75-sakiko.js', '76-maple-stage.js', '77-script.js', '77-residence.js', '78-chapters.js', '79-tide.js', '85-touch.js', '90-main.js'
 ];
 
 /** 平衡口径：主人定的「玩家命中率 60%」 */

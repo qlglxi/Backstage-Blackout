@@ -84,7 +84,7 @@
       if(t.age>.25&&((I.wasPressed('click')&&entering())||I.wasPressed('enter')||I.wasPressed('space')))exitPortal(r);
       return true;
     }
-    if(I.wasPressed('click')&&hover(skip)){step(r,'finish');return true;}
+    if(I.wasPressed('skip')||(I.wasPressed('click')&&hover(skip))){step(r,'finish');return true;}
     const page=pages[t.step];
     if(!page)return false;
     if(t.age>=.12&&(I.wasPressed('click')||I.wasPressed('enter')||I.wasPressed('space'))){
@@ -202,6 +202,9 @@
       ult:t.cast?[['空格','合圈续斩，断拍结束']]:[['R','释放终演']]
     };
     const items=tasks[t.step];if(!items)return;
+    if(G.Touch?.enabled)for(const item of items){
+      item[0]=({'W A S D':'摇杆','鼠标左键':'攻击',Tab:'换人',Shift:'滑步',Q:'技能',E:'舞台','空格':'节拍',R:'终演'})[item[0]];
+    }
     const y=H-132+Math.max(0,1-t.age*5)*30;
     const w=combat?620:t.step==='skills'?530:beat?466:440;
     const x=(W-w)/2,unit=w/items.length;
@@ -332,7 +335,7 @@
   function draw(c,r,time){
     const t=r.tutorial;
     c.save();
-    if(!t){partner(c,r,time);c.restore();return;}
+    if(!t){if(!G.Touch?.enabled)partner(c,r,time);c.restore();return;}
     if(t.step==='finish'){portal(c,time,t.age);c.restore();return;}
     const page=pages[t.step],active=page?.[0],right=active==='sakiko';
     if(page){
@@ -353,7 +356,7 @@
         c.fillStyle='#ffdf80';c.fill();c.lineWidth=5;c.strokeStyle=ink;c.stroke();
         text(c,'?',0,2,32,ink,'center');c.restore();
       }
-      if(page)bubble(c,active,page[2],right?W-873:t.step==='help'?345:305,y+44-shift*102,right,t.age,false,t.step==='help'?'打开提示':'点击继续');
+      if(page)bubble(c,active,G.Touch?.enabled?mobilePage(t.step).lines:page[2],right?W-873:t.step==='help'?345:305,y+44-shift*102,right,t.age,false,t.step==='help'?'打开提示':'点击继续');
       if(t.reveal)box(c,9,8,688,121,13,'rgba(158,222,255,.04)','#ffdf92',3+Math.sin(time*6));
     }else{
       const id=active||r.other().id,size=page?226:152,x=W-size-19,y=H-size-17;
@@ -365,5 +368,10 @@
     text(c,'跳过教程  ›',skip.x+skip.w/2,skip.y+22,20,paper,'center');
     c.restore();
   }
-  G.Tutorial={start,input,allowed,check,draw,shop,listen};
+  function mobilePage(step){
+    const page=pages[step];if(!page)return;
+    const lines=page[2].map(line=>line.replace('鼠标方向','锁定的方向').replace('按空格','点节拍'));
+    return {name:page[0]==='anon'?'爱音':'祥子',lines};
+  }
+  G.Tutorial={mobilePage,start,input,allowed,check,draw,shop,listen};
 })();
