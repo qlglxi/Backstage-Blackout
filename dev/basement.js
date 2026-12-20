@@ -65,8 +65,8 @@ test('教程便签只在新存档出现，收起后没有隐形命中区',()=>{
     G.Save.data.tower=G.Tower.validate({learned:flag==='learned',cleared:flag==='cleared'?1:0});
     G.Save.data.seen.chapter1=flag==='story';G.freePractice=flag==='practice';
     G.UI.menuCursor=3;
-    click(628,246);assert.equal(G.game.screen,'menu');assert.equal(G.UI.lastHit.length,4);
-    assert.deepEqual(Array.from(G.Basement.spots,s=>s.id),['begin','shop','settings','album']);
+    click(628,246);assert.equal(G.game.screen,'menu');assert.equal(G.UI.lastHit.length,flag==='cleared'?6:4);
+    assert.deepEqual(Array.from(G.Basement.spots,s=>s.id),['begin','shop','settings','album',...(flag==='cleared'?['food','plan']:[])]);
     press('ArrowRight');press('Enter');assert.equal(G.UI.screen,'shop');press('Escape');
   }
   G.freePractice=false;G.Save.reset();click(628,246);assert.equal(G.game.run.tutorial.step,'lost');

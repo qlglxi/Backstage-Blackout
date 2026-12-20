@@ -20,6 +20,8 @@ html=html.replace(/<script src="([^?]+).*?<\/script>/g,(_,file)=>{
   if(file.includes('50-ui'))s=s.replace("'assets/ring-shop.png'","'"+png('assets/ring-shop.png')+"'");
   if(file.includes('74-basement'))s=s.replace(/'assets\/ring-(basement|friends)\.png'/g,path=>"'"+png(path.slice(1,-1))+"'");
   if(file.includes('61-story'))s=s.replace("'assets/ring-tomori.png'","'"+png('assets/ring-tomori.png')+"'");
+  if(file.includes('77-residence'))s=s.replace("'assets/tutorial-faces.png'","'"+png('assets/tutorial-faces.png')+"'");
+  if(file.includes('78-chapters'))s=s.replace(/'assets\/strips\/\d+\.webp'/g,p=>"'data:image/webp;base64,"+fs.readFileSync(p.slice(1,-1)).toString('base64')+"'");
   if(file.includes('60-album'))s=s.replace(/'assets\/maple-album\/[^']+\.png'/g,p=>"'"+png(p.slice(1,-1))+"'");
   return '<script>\n'+s.replace(/<\/script/gi,'<\\/script')+'\n</script>';
 });

@@ -194,6 +194,8 @@
 
   function menuAction(game, id) {
     if(id==='chapter1'||(!unlocked()&&['begin','tower','start','startSakiko','encore'].includes(id)))chapter();
+    else if (id === 'plan') G.Residence.open();
+    else if (id === 'food') G.Residence.open('food');
     else if (id === 'album') G.MapleAlbum.open();
     else if (id === 'begin') G.TowerUI.open();
     else if (id === 'tutorial') G.Tutorial.start();
@@ -1383,7 +1385,11 @@
       towerReport(ctx,run,px+400,py);
     }
     panel(ctx, px, py, pw, ph, { fill: 'rgba(14,12,22,0.97)', border: C.pink, glow: C.pink });
-    txt(ctx, '暂停', px + pw / 2, py + 50, { size: 24, align: 'center', weight: 'bold', color: C.text });
+    if(run.tower?.picked){
+      const [wood,stone,metal]=run.tower.picked;
+      txt(ctx,'本局已入库　木料 '+wood+'　石材 '+stone+'　金属件 '+metal,px+pw/2,py+64,{size:13,align:'center',color:C.gold});
+    }
+    txt(ctx, '暂停', px + pw / 2, py + (run.tower?.picked?36:50), { size: 24, align: 'center', weight: 'bold', color: C.text });
 
     var opts = [
       ['resume', '继续游戏'],

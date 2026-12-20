@@ -122,7 +122,11 @@
     }
     end=finish;
     skip.textContent=preview?'返回编排':'跳过剧情';
-    skip.onclick=finish;btn.onclick=finish;
+    if(options.stop){
+      skip.textContent='跳过本段';
+      skip.onclick=()=>{next=options.stop;finish()};
+    }else skip.onclick=finish;
+    btn.onclick=finish;
     const label=preview?'返回编排':'继续游戏';
     btn.textContent=label+' →';
     script.hidden=!pages.length;
@@ -206,7 +210,7 @@
         const seen=new Set();
         for(const p of part.pages){
           if(seen.has(p.n))continue;
-          seen.add(p.n);select.add(new Option('0'+p.n+'　'+p.heading,p.n));
+          seen.add(p.n);select.add(new Option(String(p.n).padStart(2,'0')+'　'+p.heading,p.n));
         }
       }
       overlay.classList.add('tdChapterFilm','tdMaple');
@@ -293,7 +297,7 @@
         const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(pack())],{type:'application/json'}));
         a.href=url;a.download=part.title+'.story.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
       };
-      const doneText=()=>options.gallery?'返回游戏':preview?label:part.key==='F1/20'?'迎战独角仙':part.key==='F1/25'?'走向高松灯':part.key==='F1/after'&&G.Save.data.tower?.returnPhoto?'一起拍张照':part.key==='opening'?'进入战斗':label;
+      const doneText=()=>options.lastLabel?options.lastLabel:options.gallery?'返回游戏':preview?label:part.key==='F1/20'?'迎战独角仙':part.key==='F1/25'?'走向高松灯':part.key==='F1/after'&&G.Save.data.tower?.returnPhoto?'一起拍张照':part.key==='opening'?'进入战斗':label;
       function endPart(){
         if(options.gallery&&all.indexOf(part)<all.length-1){
           part=all[all.indexOf(part)+1];mount(part.pages[0].n);
@@ -318,6 +322,7 @@
         select.value=n;head.textContent=part.title;
         auto.hidden=back.hidden=replay.hidden=live;
         dub.textContent=voiced?'日语配音 ✓':'配音已关';
+        dub.hidden=!!part.cast;replay.hidden=live||!!part.cast;
         dub.title=live?'切换配音会重播所选场次':'切换角色配音';
         dub.setAttribute('aria-pressed',String(voiced));
         overlay.classList.toggle('tdSteps',!live);
@@ -467,6 +472,7 @@
   }
   function play(k,next){
     const v=scenes[k],pages=legacy(k);
+    if(!v&&G.RingStory.waves[k])return G.RingStory.play(G.RingStory.waves[k],next);
     if(!root||!v&&!pages?.length)return next();
     show(v||{},name(k),next,v?{}:{pages,scene:G.TowerStory.builtins?.[k]});
   }
@@ -611,7 +617,11 @@
     const scene=G.TowerStory.builtins.chapter1;
     show({},scene.title,()=>{},{gallery:true,scene,pages:scene.pages});
   }
-  G.Director={edit,play,gallery,key,isOpen,shareLink,parse,lines,configured:k=>!!scenes[k]||!!legacy(k)?.length};
+  function chapter(scene,next,stop,lastLabel){
+    if(!root)return next();
+    show({},scene.title,next,{scene,pages:scene.pages,stop,lastLabel});
+  }
+  G.Director={edit,chapter,play,gallery,key,isOpen,shareLink,parse,lines,configured:k=>!!scenes[k]||!!legacy(k)?.length};
 })();
 
 

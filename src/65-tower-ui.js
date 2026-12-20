@@ -60,7 +60,7 @@
   }
   const settling=()=>!G.freePractice&&T.progress().pending?.floor===0;
   function returnToRing(){
-    G.MapleAlbum.camera(()=>{G.game.toMenu();G.UI.toast('合影已收进相册。灯也回到了 RiNG！')});
+    G.MapleAlbum.camera(()=>{G.game.toMenu();G.UI.toast('合影已收进相册。灯也回到了 RiNG！');G.RingStory.arrival()});
   }
   const closeButton='<button data-close class="back">返回主菜单　×</button>';
   function frame(title,body,f){
@@ -139,7 +139,7 @@
       '<div class="moves" id="twMoves">'+(slot===2?backInfo(reserve):info(team[slot]))+'</div>'+
       '<div class="row controls"><div><label>强化卡组　<select id="twDeck">'+opts+'</select></label><button data-book="'+(decks[deck].hero||team[slot]||team[0])+'">专属卡一览</button><p>'+esc(deck?decks[deck].tip:decks[deck].tip+' · 双人专属混抽')+'</p></div>'+
       '<button class="primary" data-start '+(locked?'disabled':'')+'>'+(locked?'通关 '+floor+'F 后开启':'进入 '+pad(floor+1)+'F　→')+'</button></div>'+
-      '<p class="inherit">'+(kept.length?'已继承　'+kept.join('　'):'本层通关可分配 '+T.budget(floor)+' 个保留点　·　同卡首级 1 点，之后每级 0.5 点')+'</p>'+
+      '<p class="inherit">'+(G.Residence.dishes[p.base?.meal]?'餐食 · '+G.Residence.dishes[p.base.meal][0]+'　':'')+(kept.length?'已继承　'+kept.join('　'):'本层通关可分配 '+T.budget(floor)+' 个保留点　·　同卡首级 1 点，之后每级 0.5 点')+'</p>'+
       '</section></main>',f);
     if(slot!==2){
       const icon=find('#twIcon').getContext('2d'),who=G.CHARS[team[slot]];
@@ -280,10 +280,13 @@
           root.close();
           G.Director.play(G.Director.key(completed,26),returnToRing);return;
         }
+        if(completed===1&&!G.freePractice){
+          root.close();G.Director.play('F2/after',()=>{G.game.toMenu();G.UI.toast('已带回折叠椅　× 1')});return;
+        }
         G.Director.play(G.Director.key(completed,26),()=>{floor=(completed+1)%T.floors.length;lobby();});return;
       }
       lobby();
     };
   }
-  G.TowerUI={open,reward,animate,isOpen:()=>!!root?.open||G.Director.isOpen()||G.MapleAlbum.isOpen()};
+  G.TowerUI={open,reward,animate,isOpen:()=>!!root?.open||G.Director.isOpen()||G.MapleAlbum.isOpen()||G.Residence.isOpen()||G.RingStory.isOpen()};
 })();

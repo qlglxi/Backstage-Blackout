@@ -1,0 +1,199 @@
+#ringPlan,#ringChapters{
+ --cream:#fff7e3;--red:#ad3e45;--ink:#242738;--line:#cdc7b7;--paper:#f6f2e6;
+ background:var(--paper);color:var(--ink);width:min(1210px,95vw);padding:0;border:0;border-radius:12px;
+ font:16px/1.45 "Microsoft YaHei",sans-serif;max-height:94dvh;margin:auto;overscroll-behavior:contain;text-align:left
+}
+:is(#ringPlan,#ringChapters)::backdrop{background:#0e111bd9}
+:is(#ringPlan,#ringChapters) *{box-sizing:border-box}
+:is(#ringPlan,#ringChapters) :is(h1,h2,h3,p){margin:0;line-height:1.45}
+:is(#ringPlan,#ringChapters) header{display:flex;gap:16px;align-items:center;justify-content:space-between;background:#242738;color:white;padding:14px 2.7%}
+:is(#ringPlan,#ringChapters) header small{color:#f4cb96;font-size:13px;letter-spacing:.09em}
+:is(#ringPlan,#ringChapters) h1{font-size:clamp(18px,2vw,28px);letter-spacing:.1em}
+#ringPlan header aside{display:grid;margin-left:auto;gap:2px}
+#ringPlan [data-clock]{font:600 20px monospace;color:white}
+:is(#ringPlan,#ringChapters) button{font:600 14px/1.4 inherit;font-family:inherit;font-size:14px;font-weight:600;padding:.65em .95em;cursor:pointer;background:#fffdf7;color:var(--ink);border:1px solid var(--line);border-radius:6px;transition:background .12s}
+:is(#ringPlan,#ringChapters) button:is(:focus-visible,:hover):enabled{outline:2px solid #d06948;outline-offset:1px;background:#fff0d2;color:var(--ink)}
+:is(#ringPlan,#ringChapters) button:disabled{cursor:default;opacity:.55}
+:is(#ringPlan,#ringChapters) button.solid{background:#983a46;color:white;border-color:transparent}
+#ringPlan svg{width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ringChapters .rLibrary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:3%}
+#ringChapters .rLibrary button{text-align:left;padding:14px}
+#ringChapters .rLibrary small{display:block;color:#96524e;margin-bottom:6px;font-weight:400}
+#ringPlan{
+ --fg:#f0f4f6;--muted:#9baebc;--blue:#93ddff;--edge:#405160;
+ width:min(1420px,99vw);max-width:100vw;max-height:99dvh;background:#121b24;color:var(--fg);border:1px solid var(--edge);border-radius:0;
+ font:14px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;scrollbar-color:#657e91 #18232b
+}
+#ringPlan button{border-radius:0;display:flex;align-items:center;justify-content:center;gap:8px;background:#2c3b47;color:var(--fg);border:1px solid #50606b;padding:9px 13px;line-height:1.4}
+#ringPlan button:is(:hover,:focus-visible):enabled{outline:1px solid var(--blue);outline-offset:-1px;background-color:#39516a;color:white}
+#ringPlan .rShell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(95dvh,840px);min-height:525px}
+#ringPlan header,#ringPlan footer{display:flex;align-items:center;gap:18px;padding:13px 20px;background:#18212a;border-bottom:1px solid var(--edge)}
+#ringPlan header{justify-content:flex-start}
+#ringPlan header .back{background:#2b3a46;color:#f1f6fb;border-color:#657888;font-weight:800;padding-inline:20px}
+#ringPlan header h1{font-size:22px;letter-spacing:.04em;white-space:nowrap}
+#ringPlan header>small{font:bold 12px monospace;color:#8fa7b9;letter-spacing:.1em}
+#ringPlan .stocks{display:flex;gap:clamp(10px,2.2vw,45px);margin-left:auto}
+#ringPlan .stocks span,#ringPlan .gains span,#ringPlan .chair{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#ringPlan .stocks small{color:#c3cfda;letter-spacing:0}
+#ringPlan .stocks b,#ringPlan .mapsig span b{font:bold 19px/1.1 'Consolas',monospace}
+#ringPlan :is(.stocks,.cost) svg{color:#ffbe83}
+#ringPlan :is(.stocks,.cost) span:nth-child(2) svg{color:#a5d6ef}
+#ringPlan :is(.stocks,.cost) span:nth-child(3) svg{color:#beadff}
+#ringPlan .stocks span:last-child svg{color:#ffdb76}
+#ringPlan main{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,32%,450px);min-height:0}
+#ringPlan .rMap{display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.5vh,32px);padding:3.4% 4%;background:linear-gradient(90deg,#91beeb0a 1px,transparent 1px) center/28px 28px,linear-gradient(#91beeb0a 1px,transparent 1px) center/28px 28px,radial-gradient(ellipse at 40% 78%,#223448,#121e29 62%,#0f1821)}
+#ringPlan .mapsig,#ringPlan .gains{display:flex;align-items:center;gap:clamp(12px,2.3vw,38px)}
+#ringPlan .mapsig>b{border-left:4px solid #a8dbf2;padding-left:11px;font-size:18px;letter-spacing:.12em}
+#ringPlan .mapsig span{margin-left:auto;color:#a5b6c5;font-size:13px}
+#ringPlan .gains{color:#d1e0ea;font-size:13px;border-top:1px solid #44505f;padding-top:14px}
+#ringPlan .gains b{color:#93a9bd}
+#ringPlan .gains span:nth-child(2){color:#ffadb4}
+#ringPlan .gains span:nth-child(3){color:#94e9c3}
+#ringPlan .gains span:nth-child(4){color:#80dfea}
+#ringPlan .floors{flex:1;max-height:496px;display:grid;grid-template-rows:repeat(3,1fr);gap:clamp(12px,2.7vh,32px);position:relative}
+#ringPlan .floors:before{content:"";position:absolute;left:25px;inset-block:12%;width:8px;border-inline:1px solid #475b6b;background:repeating-linear-gradient(#536775 0 1px,transparent 1px 5px)}
+#ringPlan .deck{position:relative;display:grid;grid-template-columns:60px repeat(3,minmax(0,1fr));gap:clamp(7px,1.24vw,24px)}
+#ringPlan .deck:before{content:"";position:absolute;top:50%;left:20px;right:30px;border-block:2px solid #536a7a;height:4px}
+#ringPlan .lift{position:relative;align-self:center;flex-direction:column;gap:2px;color:#d3e6f4;border:1px solid #80a1b7;background:#20374b;font-size:12px;padding:11px 1px}
+#ringPlan .lift b{font:bold 22px/1 monospace}
+#ringPlan .closed .lift{background:#1a2631;color:#8499ab;border-color:#40505e}
+#ringPlan .bay{display:grid;position:relative;min-width:0}
+#ringPlan .bay.archive{grid-column:span 2}
+#ringPlan .bay .facility{position:relative;isolation:isolate;text-align:left;padding:clamp(8px,1.1vw,22px);gap:2px;align-items:flex-start;justify-content:center;flex-direction:column;overflow:hidden;width:100%;background:linear-gradient(120deg,color-mix(in srgb,var(--h) 22%,#0f1821),#1d2a39);color:var(--h);border:1px solid color-mix(in srgb,var(--h) 50%,#1e2c37);border-left:4px solid var(--h)}
+#ringPlan .bay .facility:before{content:"";position:absolute;inset:auto 0 0 0;background:#07142052;height:28%;z-index:-1}
+#ringPlan .bay .facility:after{content:"";position:absolute;right:0;top:0;border-top:14px solid var(--h);border-left:14px solid transparent}
+#ringPlan .facility small{font:600 11px/1.1 Consolas,monospace;letter-spacing:.08em;color:inherit;opacity:.84}
+#ringPlan .facility strong{font-size:clamp(17px,1.45vw,24px);color:#fff;letter-spacing:.035em}
+#ringPlan .facility>span{font-size:12px;font-weight:500;white-space:nowrap}
+#ringPlan .facility .mark{position:absolute;right:5%;top:10%;z-index:-1;width:38%;color:inherit;opacity:.23}
+#ringPlan .mark svg{width:100%;height:auto;stroke-width:1.2}
+#ringPlan .archive .mark{width:19%}
+#ringPlan .facility .occupants{display:flex;margin-top:auto;align-items:center;font-size:12px;min-height:18px;gap:3px;color:#eff9ff;font-weight:400}
+#ringPlan .bay.sel{outline:2px solid #f3fbff;outline-offset:3px;box-shadow:0 0 20px #a0dbff26}
+#ringPlan .bay.sealed .facility,#ringPlan .bay.blueprint .facility{background:repeating-linear-gradient(-52deg,#9bc7eb07 0 2px,transparent 2px 8px),#1b2732;color:#8396a6;border:1px dashed #496173}
+#ringPlan .bay.sealed .facility strong{color:#98a9b5}
+#ringPlan .bay.blueprint .facility{color:var(--h);border-color:var(--h)}
+#ringPlan :is(.sealed,.blueprint) .facility:after,#ringPlan :is(.sealed,.blueprint) .occupants{display:none}
+#ringPlan .bay:is(.sealed,.blueprint) .mark{width:30px;right:9%;top:calc(50% - 15px);opacity:.7}
+#ringPlan .bay .facility:hover:enabled{filter:brightness(1.25)}
+#ringPlan :is(.slot,.face){width:clamp(23px,2.2vw,36px);aspect-ratio:1;overflow:hidden;display:block;position:relative;background:#b5c4d2;flex-shrink:0}
+#ringPlan .slot{background:#11202b;border:1px dashed #6b8397;display:grid;place-items:center}
+#ringPlan .face img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#ringPlan :is(.f0,.f1,.f2) img{image-rendering:auto;position:absolute;inset:0 auto auto 0;width:400%;height:200%;max-width:none}
+#ringPlan .f1 img{top:-100%}
+#ringPlan .face:not(.f0,.f1,.f2) img{transform:scale(1.78);transform-origin:50% 13%}
+#ringPlan .f0{background:#f7cadb}
+#ringPlan .f2{background:#e0d8fa}
+#ringPlan .rSide{background:#202c36;border-left:1px solid var(--edge);padding:clamp(16px,1.6vw,28px);display:flex;flex-direction:column;gap:14px;min-width:0;overflow-y:auto;scrollbar-width:thin}
+#ringPlan .rSide>*{flex:none}
+#ringPlan .rSide .go:is(:hover,:focus-visible):enabled,#ringPlan .depart:is(:hover,:focus-visible):enabled{filter:brightness(1.12);color:#112334}
+#ringPlan .rSide .go:is(:hover,:focus-visible):enabled{background:var(--h)}
+#ringPlan .depart:is(:hover,:focus-visible):enabled{background:#98deff}
+#ringPlan #planUpdates{font-size:12px;color:#afc1ce}
+#ringPlan .rRoster button.checked meter{accent-color:#bda9ff}
+#ringPlan .rSide .chair{margin-bottom:0}
+#ringPlan .rSide h2{color:var(--h);font-size:23px;display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid #53616b}
+#ringPlan .rSide h4,#ringPlan .rSide h3{margin:0;font-size:15px}
+#ringPlan .rSide h3{font-size:18px;border-left:3px solid var(--h);padding-left:9px}
+#ringPlan .rSide h4 small{float:right;font-size:12px;color:#bbcfdd;font-weight:400}
+#ringPlan .rSide p{font-size:14px;line-height:1.7;color:#c2cdd5}
+#ringPlan .rSide [role=status]{background:#244044;color:#aeedd3;padding:7px 10px;font-size:13px}
+#ringPlan .summary,#ringPlan .cost>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ringPlan .summary span,#ringPlan .cost span{background:#16212b;font-size:13px;padding:10px;color:#a9bdca}
+#ringPlan .summary b,#ringPlan .cost b{display:block;color:white;font:bold 21px/1.25 Consolas,monospace;margin-top:6px}
+#ringPlan .summary small{font-size:12px;font-weight:400;color:#b0c1cc}
+#ringPlan .chair{font-size:13px;color:#f1cfa9}
+#ringPlan .cost{display:grid;gap:10px}
+#ringPlan .cost svg{vertical-align:middle;margin-right:4px}
+#ringPlan .cost b{font-size:16px}
+#ringPlan .cost span.low b{color:#ff9887}
+#ringPlan .rSide .go,#ringPlan .depart{background:var(--h,#98deff);color:#132636;min-height:43px;border:0;font-size:16px}
+#ringPlan .outline{background:transparent;color:var(--h);border:1px solid #6e8292}
+#ringPlan :is(.rMenu,.rRoster,.jobs){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ringPlan .rMenu button,#ringPlan .rRoster button{padding:9px;align-items:flex-start;text-align:left;flex-direction:column;gap:4px}
+#ringPlan .rMenu small{font-weight:400;color:#d0dce7}
+#ringPlan .rMenu em{font-style:normal;color:#fdd189;font-size:12px}
+#ringPlan button.checked{background:#334c62;border-color:#8bd5fb;color:#9edfff}
+#ringPlan .rRoster button{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;padding:7px}
+#ringPlan .rRoster span{flex:1}
+#ringPlan .rRoster small{font-weight:400;float:right;color:#bfd4e5;font-size:11px}
+#ringPlan .rRoster meter{display:block;width:100%;height:8px}
+#ringPlan .rRoster em{font:11px Consolas,monospace;color:#c4e5f7;display:block}
+#ringPlan .rRoster .face{width:33%}
+#ringPlan .mats{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#ringPlan .mats i{display:flex;place-content:center;align-items:center;writing-mode:vertical-rl;font:600 12px/1 sans-serif;color:#352957;min-height:45px;background:#273641;border:1px dashed #566576}
+#ringPlan .mats .folded{border:1px solid #a896cd;background:linear-gradient(#9783c0 0 10%,#d4cbf2 10%)}
+#ringPlan .mats .laid{background:linear-gradient(#fff9e6 0 20%,#a38abd 20% 26%,#cfbdf2 26%);padding-top:9px}
+#ringPlan footer{border-top:1px solid var(--edge);border-bottom:none;gap:8px;padding:10px 20px}
+#ringPlan footer button{padding-inline:20px}
+#ringPlan .depart{margin-left:auto;padding-inline:38px}
+#ringChapters .rLibrary img{float:right;height:48px;max-width:40%;object-fit:contain}
+#ringChapters footer{display:flex;justify-content:flex-end;gap:10px;padding:10px 2% 14px}
+#ringChapters.rReader{width:min(1560px,99vw);max-width:99vw;max-height:99dvh;border-radius:6px;background:#171a25;color:white}
+#ringChapters.rReader[open]{height:98dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#ringChapters.rReader header,#ringChapters.rReader footer{padding:7px 1.8%}
+#ringChapters.rReader h1{font-size:19px}
+#ringChapters.rReader h1 small{margin-right:20px}
+#ringChapters.rReader .stripArt{display:grid;overflow:auto;background:#0e1018}
+#ringChapters.rReader .stripArt button{width:100%;height:100%;min-height:0;display:block;background:none;padding:0;border:0;outline:0;cursor:zoom-in}
+#ringChapters .stripArt img{display:block;width:100%;height:100%;object-fit:contain}
+#ringChapters.rReader.zoom .stripArt button{width:max(1460px,155vw);height:auto;cursor:zoom-out}
+#ringChapters.rReader.zoom .stripArt img{height:auto}
+#ringChapters.rReader footer button:last-child{margin-left:auto;background:#ffca8a;color:#392633;min-width:130px}
+#ringChapters .lines,#ringChapters.read .stripArt{display:none}
+#ringChapters.read .lines{display:grid;align-content:center;gap:14px;min-height:0;overflow:auto;list-style:none;padding:0 6%;font-size:clamp(16px,2vw,24px);line-height:1.55}
+#ringChapters .lines b{display:block;color:#ffd28c;font-size:.8em}
+@media(max-width:1000px){
+ #ringPlan header>small{display:none}
+ #ringPlan .rMap{padding:14px}
+ #ringPlan .deck{grid-template-columns:44px repeat(3,minmax(0,1fr))}
+ #ringPlan .floors:before{left:18px}
+ #ringPlan .gains{gap:10px}
+ #ringPlan .bay .facility{padding:8px}
+ #ringPlan .bay:is(.sealed,.blueprint) .mark{width:20px;right:4px}
+ #ringPlan .gains span{font-size:11px}
+}
+@media(max-width:800px){
+ #ringPlan .rShell{display:block;height:auto}
+ #ringPlan main{display:block}
+ #ringPlan header{gap:10px;flex-wrap:wrap;padding:9px}
+ #ringPlan header h1{font-size:18px}
+ #ringPlan .stocks{gap:9px}
+ #ringPlan .stocks span{gap:3px}
+ #ringPlan .stocks small{font-size:11px}
+ #ringPlan .stocks b{font-size:15px}
+ #ringPlan .floors{min-height:340px;gap:12px}
+ #ringPlan .rSide{border-top:1px solid #456174}
+ #ringPlan footer{padding:8px;gap:5px;flex-wrap:wrap}
+ #ringPlan footer button,#ringPlan .depart{font-size:12px;padding:7px}
+ #ringPlan footer svg{display:none}
+ #ringPlan .gains{justify-content:space-between}
+ #ringChapters .rLibrary{grid-template-columns:1fr 1fr}
+ #ringChapters .rLibrary button{padding:9px}
+ #ringChapters .rLibrary img{display:none}
+ #ringChapters.read .lines{align-content:start}
+}
+@media(max-width:550px){
+ #ringPlan .rMap{padding:12px 8px}
+ #ringPlan .mapsig span{font-size:11px}
+ #ringPlan .mapsig>b{font-size:15px}
+ #ringPlan .deck{grid-template-columns:34px repeat(3,minmax(0,1fr));gap:5px}
+ #ringPlan .lift b{font-size:16px}
+ #ringPlan .floors:before{left:13px}
+ #ringPlan .bay .facility{padding:5px;border-left-width:2px}
+ #ringPlan .facility strong{font-size:14px}
+ #ringPlan .mark,#ringPlan .gains svg,#ringPlan .occupants .face:nth-child(n+4){display:none}
+ #ringPlan .facility>span,#ringPlan .facility .occupants{font-size:10px}
+ #ringPlan .facility .occupants{gap:1px}
+ #ringPlan .bay.sel{outline-offset:0}
+ #ringChapters.rReader h1 small{display:none}
+ #ringChapters footer{gap:5px;flex-wrap:wrap}
+ #ringChapters footer button{font-size:12px;padding:9px}
+}
+@media(max-height:650px) and (min-width:801px){
+ #ringPlan .rMap{gap:10px;padding:12px}
+ #ringPlan .bay .facility{padding-block:5px}
+ #ringPlan .gains{padding-top:6px}
+ #ringPlan .floors{gap:10px}
+ #ringPlan header,#ringPlan footer{padding-block:6px}
+}

@@ -192,6 +192,7 @@
     last = now;
     if (dt < 0) dt = 0;            // 时间戳回退（切标签页/系统调整时钟）保护
     if (dt > 0.25) dt = 0.25;      // 切标签页回来不要瞬移
+    if(game.screen==='menu')G.Residence.tick(dt);
     if(comic?.open||document.getElementById('chapter-one')?.open){acc=0;G.Input.endFrame();return;}
     if (document.getElementById('game-settings')?.open || G.TowerUI.isOpen() || G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
       if(G.TowerUI.isOpen())G.TowerUI.animate(dt);
@@ -413,6 +414,10 @@
     if(/^#theatre(?:-[1-9])?$/.test(window.location?.hash||'')||document.documentElement?.hasAttribute?.('data-theatre'))G.Director.gallery();
     else if(window.location?.hash==='#story')openDirector();
     else if(game.screen==='menu'&&!G.freePractice&&(save.tower?.returnPhoto||save.tower?.pending?.floor===0))G.TowerUI.open();
+    else if(window.location?.hash==='#floorplan'&&G.Residence.available())G.Residence.open();
+    else if(window.location?.hash==='#strips')G.RingStory.strips();
+    else if(window.location?.hash==='#stories')G.RingStory.library();
+    else if(/^#ring-(1[0-9]|2[0-8])$/.test(window.location?.hash||''))G.RingStory.play([+window.location.hash.slice(6)]);
     else if(game.screen==='menu'&&window.location?.hash!=='#menu')opening(drawOnce);
     window.addEventListener('hashchange',openDirector);
     G.log('[BACKSTAGE BLACKOUT] 启动完成，精灵组：' + n);

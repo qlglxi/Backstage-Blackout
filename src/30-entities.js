@@ -452,6 +452,8 @@
         fallTime: z.isBoss ? 0.36 : 0.24, duration: z.isBoss ? 1.14 : 0.82
       });
       run.kills++;
+      G.Residence.drop(run,z);
+      if(run.tower?.floor?.i===1)G.Tide.death(run,z);
       G.Riffs.emit(run,'kill',z);
       if(run.tower)G.Support.event(run,'kill');
       if (run.encore) G.Encore.scoreKill(run, z);

@@ -11,6 +11,9 @@ if (Test-Path -LiteralPath $archivePath) { throw "Archive already exists: $archi
 
 $assetRoot = Join-Path $projectRoot 'assets/boss-candidates-20261207-v2'
 $files = @(
+  foreach ($n in @(12,14,17,22,23,24)) {
+    Get-Item -LiteralPath (Join-Path $projectRoot "assets/strips/$n.webp")
+  }
   Get-Item -LiteralPath (Join-Path $projectRoot 'assets/ring-tomori.png'), (Join-Path $projectRoot 'assets/live-stage.png')
   foreach ($image in @('01.png','02.png','03.png','tomori.png','tomori-pixel.png')) {
     Get-Item -LiteralPath (Join-Path $projectRoot "assets/maple-album/$image")

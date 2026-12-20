@@ -216,6 +216,7 @@
     const box=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
     const pair=(x,y,w,h,color)=>{box(x,y,w,h,color);box(32-x-w,y,w,h,color);};
     const frame=(x,y,w,h,color)=>{box(x-1,y-1,w+2,h+2,edge);box(x,y,w,h,color);};
+    if(f.i===1){G.Tide.sprite(kind,c);return a;}
     if(f.i===0){
       if(kind===5){
         // 独角仙：琥珀鞘翅、六足和分叉的角。
@@ -282,7 +283,7 @@
     return a;
   }
   function install(f){
-    for(let i=0;i<6;i++)G.Sprites.register('rift-'+f.i+'-'+i,sprite(f,i));
+    for(let i=0;i<(f.i===1?10:6);i++)G.Sprites.register('rift-'+f.i+'-'+i,sprite(f,i));
   }
   function shot(c,b){
     c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));

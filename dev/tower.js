@@ -55,7 +55,7 @@ test('8 层 200 波、32 场小首领、8 场唤醒、商店和存档接续',()=
     assert.ok(T.available(f.id));assert.equal(T.roster.filter(T.available).length,3+f.i);
     assert.equal(T.budget(f.i),5+f.i);
   }
-  assert.equal(names.size,40);assert.equal(maps.size,8);assert.equal(creatures.size,16);
+  assert.equal(names.size,40);assert.equal(maps.size,8);assert.equal(creatures.size,20);
 });
 test('第一层 5 点，以后每层加 1 点，首级 1 点后续半点，能只选部分等级',()=>{
   reset(1);

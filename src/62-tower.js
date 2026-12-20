@@ -4,7 +4,7 @@
   const G=window.G;
   const floors=[
     ['拾遗之森','kasumi-toyama','香澄','#ff889e','#1c223a','#43456a','星轨','星芒列车','星屑弹 星轨扇射 霓虹冲线 流星大巡游','bolt fan beam meteor','鹅卵石精怪 枫叶石精怪','企鹅石将军 落叶收藏家 巨型石头人 巨型独角仙',0,24,.32],
-    ['潮汐水庭','nagasaki-soyo','爽世','#68e8e1','#0e2b3a','#21667a','潮歌','潮汐和声','涟漪双音 潮汐牵引 深海低鸣 满潮回旋','duet pull nova spiral','水母灯 泡泡鳐','潜潮螺 裂浪鳐 涡流母 破堤者',3,31,.41],
+    ['潮汐水庭','nagasaki-soyo','爽世','#68e8e1','#0e2b3a','#21667a','潮歌','潮汐和声','涟漪双音 潮汐牵引 深海低鸣 满潮回旋','duet pull nova spiral','透明水母 泡泡金鱼 茶杯寄居蟹 绣球花精灵 失落的音符 镜面人偶','巨型茶杯蟹 绣球花女王 双生水母 深海鲸影',3,31,.41],
     ['萤火竹林','kaname-rana','乐奈','#c6ee89','#132f2c','#38644b','猫步','疾风追弦','猫爪扫弦 竹影突袭 飞叶三奏 野猫夜行','slash rush fan storm','竹叶狸 纸羽鸮','藏风狸 折竹斧 响叶鸮 月下山君',1,35,.39],
     ['熔岩铸厂','shiina-taki','立希','#ff9958','#311b2a','#794032','鼓火','过载重拍','鼓槌重击 熔核震荡 爆破落槌 炉火齐鸣','hammer nova meteor cross','炉心蟹 齿轮蝠','熔铁钳 轧钢轮 气锤王 炉心巨像',5,44,.49],
     ['极光冰殿','yukina-minato','友希那','#afb8ff','#192942','#375981','霜华','冰晶共振','冰晶穿音 雪花六芒 冻结咏叹 极夜圣歌','lance radial frost choir','雪晶灵 霜翼','碎冰爪 霜卫 结晶师 白夜王',6,33,.41],
@@ -59,7 +59,7 @@
     const maplePhoto=n>0&&v?.maplePhoto===true;
     const mapleCover=maplePhoto&&[0,1,2].includes(v?.mapleCover)?v.mapleCover:0;
     const returnPhoto=n>0&&!pending&&v?.returnPhoto===true;
-    return {maplePhoto,mapleCover,returnPhoto,learned:v?.learned===true,weapons,cleared:n,legacyKasumi,awakened,team:pair,reserve,kept,pending};
+    return {base:G.Residence.validate(v?.base,n),maplePhoto,mapleCover,returnPhoto,learned:v?.learned===true,weapons,cleared:n,legacyKasumi,awakened,team:pair,reserve,kept,pending};
   }
   function progress(){return G.Save.data.tower ||= validate();}
   function inheritance(i){
@@ -92,8 +92,9 @@
       if(!u)continue;
       for(let k=0;k<n;k++){u.apply(r);r.upgradeStacks[id]=k+1;}
     }
+    if(!lesson&&!keepParty)G.Residence.apply(r);
     r.hp=r.stats.hpMax;
-    r.toastMsg('第 '+(i+1)+' 层 · '+floor.title,floor.color);
+    r.toastMsg('第 '+(i+1)+' 层 · '+floor.title+(r.tower.meal?'　'+r.tower.meal:''),floor.color);
     return true;
   }
   function restart(r){const t=r.tower;return start(t.floor.i,t.team,t.deck,t.support?.id??null);}
@@ -102,7 +103,7 @@
     const queue=[];
     const n=w===25?0:Math.ceil((4+w*.72)*(boss?.5:1));
     for(let j=0;j<n;j++){
-      const type=j%4===0&&w>1?1:0;
+      const type=f.i===1?G.Tide.type(j,w):j%4===0&&w>1?1:0;
       const def=G.TowerCombat.mob(f,type,w);
       queue.push({def,t:.15+j*Math.max(.18,.48-w*.012),elite:w>7&&j%10===5});
     }
@@ -127,6 +128,7 @@
     if(!r.tower.victory||r.ended)return;
     const i=r.tower.floor.i,p=progress();
     if(i>=p.cleared){p.cleared=i+1;p.awakened=null;}
+    p.base=G.Residence.validate(p.base,p.cleared);
     p.pending={floor:i,stacks:cleanCards(r.upgradeStacks,byId.size)};
     r.settleRun(true);
     G.game.toMenu();

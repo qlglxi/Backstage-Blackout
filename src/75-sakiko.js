@@ -5,13 +5,14 @@
   const roles={
     A:['002_adv-anon_002_school_winter_hs_1st','#ff8899'],
     S:['010_adv-sakiko_010_school_winter_hs_1st','#7799cc'],
+    Y:['004_adv-soyo_004_school_winter_hs','#e8c394'],
     T:['001_adv-tomori_001_school_winter_hs_1st','#77bbdd']
   };
   const poses={n:['normal01','nod01'],q:['think01','question'],h:['smile01','nod01'],
     d:['serious01','serious'],s:['sad01','sad'],w:['think01','negative01'],
     '!':['surprised01','surprised01'],c:['cry01','negative01']};
   const round=x=>Math.round(x*100)/100;
-  function timeline(pages,name,mediaId,addVoice,album){
+  function timeline(pages,name,mediaId,addVoice,album,cast){
     let count=0,time=45;
     const uid=k=>k+'_'+pages[0].n+'_'+(++count);
     const say={id:uid('tr'),actor:null,hidden:false,tier:'say',clips:[],subtitleStyle:{
@@ -29,14 +30,16 @@
     }]};
     const s={id:uid('sc'),name,ratio:'16:9',cast:[],tracks:{},lines:[],layers:[bg],light:[{at:0,id:'none',fade:0}]};
     const actors={},trio=pages.some(p=>p.id==='T');
-    for(const id of trio?'AST':'AS'){
+    for(const id of cast||(trio?'AST':'AS')){
       const actor=actors[id]=uid('act'),[modelId,color]=roles[id];
       s.cast.push({id:actor,modelId,customName:'',color});
       s.layers.push({id:uid('tr'),actor,actors:[actor],hidden:false,clips:[]});
       let x=(id==='A'?-1:id==='S'?1:0)*(trio?.293:.193),y=.49,scale=trio?2.23:2.32;
+      if(cast){x=(cast.indexOf(id)-(cast.length-1)/2)*(cast.length===4?.235:.295);scale=cast.length===4?1.88:2.23}
       const entry=id==='T'&&pages[0].n===7?cues.find(p=>p.fx==='reveal').start:0;
-      const track=s.tracks[actor]={facing:id==='S'?'L':'R',props:{x,y,scale},motions:[],faces:[],keys:[],lights:[],blurs:[],eyes:[]};
-      const mark=(t,hidden=false)=>track.keys.push({id:uid('key'),t:round(t),x,y,scale,flip:id==='S',hidden});
+      const left=cast?x>0:id==='S';
+      const track=s.tracks[actor]={facing:left?'L':'R',props:{x,y,scale},motions:[],faces:[],keys:[],lights:[],blurs:[],eyes:[]};
+      const mark=(t,hidden=false)=>track.keys.push({id:uid('key'),t:round(t),x,y,scale,flip:left,hidden});
       mark(entry);
       const reactions=[];
       for(const p of cues){
@@ -122,7 +125,7 @@
       if(fx==='flash')flash('color',start+dur,1.94,{color:'#000000',fadeIn:.18});
       if(fx==='rise')lights('filter',start,round(end-start),{filter:null,stageLight:[{at:0,id:'ournotesNight',fade:.7}]});
       if(p.id==='M'||p.id==='P'&&!['call','redial'].includes(fx)){
-        const title=p.id==='M'||p.n===3?'陌生人':fx==='search'?'搜索':fx==='line'?'LINE':'动态';
+        const title=p.id==='M'||p.n===3?'陌生人':p.n===27?'排练预约':p.n>9?'手机　18:27':fx==='search'?'搜索':fx==='line'?'LINE':'动态';
         if(!chat||chat.title!==title){
           chat={title,skin:'anon_01',mode:'chat',group:false,battery:82,showPercent:true,sfx:true,sfxVolume:.34,
             slideInOut:true,framing:'official',events:[]};
@@ -156,7 +159,7 @@
       return item;
     }
     for(const s of scenes){
-      const id=s.place==='basement'?'ring':s.key==='opening'?'creek':'grove',name=id==='ring'?'RiNG 地下室':id==='creek'?'拾遗之森 · 溪边':'拾遗之森 · 红枫';
+      const id=s.cast?s.place:s.place==='basement'?'ring':s.key==='opening'?'creek':'grove',name=s.cast?s.title:id==='ring'?'RiNG 地下室':id==='creek'?'拾遗之森 · 溪边':'拾遗之森 · 红枫';
       if(!images.some(i=>i.id===id)){
         images.push({id,name:name+'.jpg',w:1672,h:941,addedAt:Date.now(),dataUrl:backgrounds[id]});
         media.push({id,kind:'image',w:1672,h:941,name,folder:chapter});
@@ -164,9 +167,9 @@
       if(split){
         for(const n of new Set(s.pages.map(p=>p.n))){
           const part=s.pages.filter(p=>p.n===n);
-          list.push(timeline(part,'0'+n+'　'+part[0].heading,id,addVoice,album));
+          list.push(timeline(part,String(n).padStart(2,'0')+'　'+part[0].heading,id,addVoice,album,s.cast));
         }
-      }else list.push(timeline(s.pages,s.title,id,addVoice,album));
+      }else list.push(timeline(s.pages,s.title,id,addVoice,album,s.cast));
     }
     const props={pebble:'沉睡的企鹅石',penguin:'企鹅石',beetle:'独角仙',fly:'展翅',jewel:'星石',stones:'梦境中的石头'};
     for(const [id,name] of Object.entries(props)){
@@ -176,7 +179,7 @@
     }
     return {v:6,id:'story_sync2_'+list[0].id+'_'+list.length+'_'+(voiced?continuous?'mix':'edit':'mute'),name:split?'星石之塔 · 消失的名字':scenes[0].title,
       savedAt:Date.now(),picture:{ratio:'16:9',ground:0,groundColor:'#000000'},
-      chapters:[{id:chapter,name:'拾遗之森',scenes:list}],media,bundle:{images,audios}};
+      chapters:[{id:chapter,name:scenes[0].cast?'日常与水庭':'拾遗之森',scenes:list}],media,bundle:{images,audios}};
   }
   function link(story){
     const bytes=new TextEncoder().encode(JSON.stringify(story));

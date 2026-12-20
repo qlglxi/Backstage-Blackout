@@ -11,11 +11,12 @@
   function mob(f,type,w){
     const base=type?G.ENEMIES.spitter:G.ENEMIES.walker;
     const variant=f.i%4;
-    return {...base,id:'drift-'+f.i+'-'+type,name:f.mobs[type],sprite:'rift-'+f.i+'-'+type,
+    const unit={...base,id:'drift-'+f.i+'-'+type,name:f.mobs[type],sprite:'rift-'+f.i+'-'+type,
       color:f.color,hp:Math.round((type?28:20)*(1+.075*f.i)),speed:type?43:48+variant*5,
       dmg:6+variant,shotCd:2.6-variant*.23,shotRange:185+15*variant,shotSpeed:118+f.i*9,
       shotDmg:5+variant,armor:!type&&variant===3?.22:0,xp:type?10:7,coin:2,size:type?26:24,
       r:7,rift:true,floorIndex:f.i};
+    return f.i===1?G.Tide.tune(unit,type):unit;
   }
   // 每层远程小怪使用不同弹道。角度相同的弹体用速度差拉开间隔。
   const volleys=[
@@ -37,10 +38,11 @@
     const patterns=['fan','rush','pull','cross','spiral','nova','beam','bloom'];
     const types=f.i===0&&w===20?['rush','fan','rush','cross']:main?hero.types:[['bolt','scatter','duet','lance'][k],patterns[(f.i+k*2)%8],
       ['radial','meteor','frost','rush'][k],hero.types[3]];
-    return {...G.ENEMIES.boss,ai:'rift',id:main?f.id:'sentinel-'+f.i+'-'+k,
+    if(f.i===1&&!main)types.splice(0,4,...[['bolt','rush','fan','rush'],['duet','garden','bloom','nova'],['duet','beam','cross','spiral'],['bolt','meteor','rush','nova']][k]);
+    return {...G.ENEMIES.boss,tideBoss:f.i===1&&!main?k:-1,ai:'rift',id:main?f.id:'sentinel-'+f.i+'-'+k,
       sprite:main?'guard-captain':'rift-'+f.i+'-'+(k+2),bossLook:main?f.look:null,
       name:main?hero.name:f.mini[k],color:f.color,rift:true,guardian:main,types,
-      moves:main?hero.moves:types.map(t=>labels[t]),
+      moves:main&&f.i===1?['潮汐和弦','不要离开','下午茶时间','再来一次吧']:main?hero.moves:types.map(t=>labels[t]),
       insect:f.i===0&&w===20,size:main?63:49+k*3,r:main?14:13,hp:Math.round((main?498:205+24*k)*(1+f.i*.09)),
       speed:main?58:46+k*4,xp:main?220:75,coin:40,touch:1.1,dmg:10+f.i*.6,
       armor:0,knockResist:.86};

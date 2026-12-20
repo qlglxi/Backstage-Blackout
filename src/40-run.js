@@ -1215,6 +1215,7 @@
 
     if (this.ended) return;
     Pickups.update(this, dt);
+    G.Residence.collect(this,dt);
 
     // 阶段推进
     if (this.phase === 'intro') {
@@ -1310,6 +1311,7 @@
     Zombies.drawWarnings(ctx);
     Zombies.drawKnockdowns(ctx, view);
     Pickups.draw(ctx, this, view);
+    G.Residence.draw(ctx,this);
 
     // 按 y 排序做遮挡层次
     var drawables = this.drawActors;

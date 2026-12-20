@@ -6,7 +6,7 @@
   const hazard=(name,percent,tip)=>[name,tip+'损失生命上限的 '+percent+'%。',percent];
   const rules=[
     hazard('滚石阵',30,'滑步避开滚石。小怪和精英即死，玩家和首领每次'),
-    ['往复潮汐','水道每 5 秒换向。顺流加速，逆流时可滑步脱离。'],
+    ['往复潮汐','水流每 5 秒换向。涨潮时登上浮台躲避漩涡和放电，小心薄玻璃。'],
     ['提灯夜行','靠近金色火盆取得火把。照明 35 秒，回到任意火盆续火。'],
     hazard('熔岩喷口',15,'躲开橙圈，引怪进圈。喷火击晕小怪，敌我各'),
     ['镜面薄冰','冰面难以刹停。滑步离开冰面，落地后恢复抓地力。'],
@@ -38,6 +38,7 @@
   function create(i){
     const d={i,time:0,fuel:0,lights:[],nodes:[],vents:[],next:.85,boost:0,ice:false,hit:-1};
     if(i===0)d.trains=G.Rail.create();
+    if(i===1)G.Tide.init(d);
     if(dark(i)){
       for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++){
         const p=place(1264+col*288+row%2*128,816+row*224);
@@ -108,6 +109,7 @@
     if(!wave){
       if(d.live){
         if(i===0){d.time=0;d.trains=G.Rail.create();}
+        if(i===1){d.wells.length=0;d.flood=false;d.previous=null;}
         d.live=false;d.ice=false;d.boost=0;d.vents.length=0;
         for(const n of d.nodes)n.trigger=0;
       }
@@ -118,6 +120,7 @@
     if(i===0){
       G.Rail.tick(r,d);
     }else if(i===1){
+      G.Tide.tick(r,d,dt,free);
       if(free)W.moveCircle(P,current(P.y,t)*49*dt,0,P.r);
       for(const z of Z.list)if(!z.dead&&!z.isBoss)W.moveCircle(z,current(z.y,t)*26*dt,0,z.r);
     }else if(i===3&&t>=d.next){
@@ -239,6 +242,7 @@
     const d=r.tower.field,{i,time:t}=d,v=r.view;
     c.save();
     if(i===0)G.Rail.warning(c,r,d);
+    if(i===1)G.Tide.paint(c,d,r);
     if(i===1)for(let y=96;y<1600;y+=144){
       if(y<v.top-24||y>v.bottom+24)continue;
       const dir=current(y,t),turn=t%5>4;
@@ -361,7 +365,7 @@
     let desc=rules[i][0];
     if(dark(i))desc+=d.fuel?' · 火把 '+Math.ceil(d.fuel)+' 秒':' · 靠近金色火盆取火';
     if(i===4&&d.ice)desc+=' · 滑行中';
-    if(i===1)desc+=(d.time%5>4?' · 即将换向':' · 顺流加速');
+    if(i===1)desc+=(d.flood?' · 涨潮，寻找浮台':d.time%5>4?' · 即将换向':' · 顺流加速');
     return desc+'　 C '+(r.zoom===3?'切近景':'拉远镜头');
   }
   G.Field={rules,threat,trapDamage,hitEnemy,create,camera,tick,ground,night,status};

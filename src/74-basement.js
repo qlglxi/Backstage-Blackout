@@ -11,7 +11,9 @@
     {id:'album',x:752,y:208,w:154,h:143}
   ];
   const regular=spots.filter(s=>s.id!=='tutorial');
+  const homeSpots=regular.concat([{id:'food',x:545,y:60,w:224,h:78},{id:'plan',x:894,y:60,w:224,h:78}]);
   function entrances(){
+    if(G.Residence.available())return homeSpots;
     const d=G.Save.data;
     return G.freePractice || d.tower?.learned || d.tower?.cleared>0 || d.seen.chapter1 ? regular : spots;
   }
@@ -325,6 +327,12 @@
     mixer(c,focus==='settings',clock);
     if(entrances()===spots)lessonNote(c,focus==='tutorial');
     album(c,focus==='album');
+    if(G.Residence.available()){
+      plate(c,657,99,'星屑食堂',focus==='food',220,'#ffce96');
+      plate(c,1006,99,'地下室基建',focus==='plan',220,'#a2dacf');
+      panel(c,771,71,120,56,5,'#201d24ef','#d3ae8e',2);
+      words(c,G.Residence.time(G.Residence.data().minutes),831,99,26,'#f1ddb2',108);
+    }
     const pair=scene(t);
     if(pair[who])pair[who].hot=true;
     pair.slice().sort((a,b)=>a.y-b.y).forEach(p=>actor(c,p,clock));

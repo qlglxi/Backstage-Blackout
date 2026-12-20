@@ -4,6 +4,17 @@
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
+## v0.4.0 · 地下室基建与潮汐水庭
+
+[在线试玩](https://qlglxi.github.io/Backstage-Blackout/) · [六篇四格](https://qlglxi.github.io/Backstage-Blackout/#strips) · [日常与水庭](https://qlglxi.github.io/Backstage-Blackout/#stories)
+
+第一层拍完合影，回到 RiNG 就能从舞台上方进入「地下室基建」和「星屑食堂」。旧存档可以从基建底部的「日常与水庭」补看剧情。
+
+- 正式探索时靠近木料、石材和金属件即可收集。开通东区、北区，建造排练室、休息室和收藏室，宿舍可从 8 铺扩到 24 铺。
+- 安排成员值班或回宿舍休息。食堂提供六种套餐，首餐免费，加成在下一局正式探索生效。
+- 第二层「潮汐水庭」加入水流、浮台、薄玻璃和漩涡。穿过 25 波，迎战长崎爽世。
+- 新增 13 场中文剧情和 6 篇彩色四格，支持漫画连看、放大和文字版。第一层九场保留日语合成配音，新增场次暂未配音。
+
 ## 星石之塔 · 拾遗之森
 
 [九场小剧场](https://qlglxi.github.io/Backstage-Blackout/#theatre)　·　[剧情与合影设定](STORY.md)
@@ -14,7 +25,7 @@
 
 ![拾遗之森的回程合影](assets/maple-album/01.png)
 
-剧情配有中文字幕和日语合成语音。Live2D 连播需要联网访问 sakiko.app。没有网络时选「离线逐句」。存档随浏览器和网址保存，在不同设备或版本间切换前请先导出存档。
+第一层剧情配有中文字幕和日语合成语音。Live2D 连播需要联网访问 sakiko.app。没有网络时选「离线逐句」。存档随浏览器和网址保存，在不同设备或版本间切换前请先导出存档。
 
 ## 第一次玩
 
