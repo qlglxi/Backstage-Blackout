@@ -6,6 +6,8 @@
     A:['002_adv-anon_002_school_winter_hs_1st','#ff8899'],
     S:['010_adv-sakiko_010_school_winter_hs_1st','#7799cc'],
     Y:['004_adv-soyo_004_school_winter_hs','#e8c394'],
+    R:['005_adv-taki_005_school_winter_hs','#bb99dd'],
+    U:['006_adv-uika_006_school_winter_hs','#ffcc88'],
     T:['001_adv-tomori_001_school_winter_hs_1st','#77bbdd']
   };
   const poses={n:['normal01','nod01'],q:['think01','question'],h:['smile01','nod01'],
@@ -36,17 +38,33 @@
       s.layers.push({id:uid('tr'),actor,actors:[actor],hidden:false,clips:[]});
       let x=(id==='A'?-1:id==='S'?1:0)*(trio?.293:.193),y=.49,scale=trio?2.23:2.32;
       if(cast){x=(cast.indexOf(id)-(cast.length-1)/2)*(cast.length===4?.235:.295);scale=cast.length===4?1.88:2.23}
-      const entry=id==='T'&&pages[0].n===7?cues.find(p=>p.fx==='reveal').start:0;
+      const entry=id==='T'&&pages[0].n===7?(cues.find(p=>p.fx==='reveal')?.start||0):0;
       const left=cast?x>0:id==='S';
       const track=s.tracks[actor]={facing:left?'L':'R',props:{x,y,scale},motions:[],faces:[],keys:[],lights:[],blurs:[],eyes:[]};
       const mark=(t,hidden=false)=>track.keys.push({id:uid('key'),t:round(t),x,y,scale,flip:left,hidden});
-      mark(entry);
+      const staged=!!pages[0].castOn;
+      let visible=!staged||pages[0].castOn.includes(id);
+      mark(entry,!visible);
       const reactions=[];
       for(const p of cues){
         if(p.start<entry)continue;
+        if(staged){
+          const present=(p.castOn||cast).includes(id);
+          if(present!==visible){
+            // 离场前转身，入场者从画面边缘向站位走半步。
+            const base=x,drift=x<0?-.055:.055;
+            if(present){x+=drift;mark(p.start);x=base;mark(p.start+.48)}
+            else{mark(p.start-.42);x+=drift;mark(p.start,true);x=base}
+            visible=present;
+          }
+          if(!visible)continue;
+          if((p.n===37.2&&p.line===33&&id==='A')||(p.n===40.3&&p.line===7&&id==='A')||(p.n===39.5&&p.line===19&&id==='R')){
+            mark(p.start);y+=.035;mark(p.start+.4);y-=.035;mark(p.start+Math.min(1.6,p.dur-.1));
+          }
+        }
         const move=(dx,dy)=>{mark(p.start);x+=dx;y+=dy;mark(p.start+.48)};
         if(p.fx==='walk'&&id==='S'&&p.id==='S')move(-.065,0);
-        if(p.fx==='pull')move(-.018,-.025);
+        if(!staged&&p.fx==='pull')move(-.018,-.025);
         if(p.fx==='near'&&id==='A')move(.055,0);
         if(p.fx==='rise'&&id==='S')move(-.05,0);
         if(p.fx==='hand'&&id==='A')move(.07,0);
@@ -55,9 +73,11 @@
         if(p.n===6&&p.line===7&&id==='A')move(.505,.04);
         if(p.n===6&&p.line===11&&id==='A')move(-.41,-.04);
         if(p.id===id)reactions.push(p);
+        else if(p.react?.[id])reactions.push({...p,mood:p.react[id]});
         else if(['ding','pull','eyes','buzz','pulse'].includes(p.fx)||p.n===8&&p.line===12&&id==='S')reactions.push({...p,mood:'!'});
         else if(p.fx==='gem'||p.fx==='warm')reactions.push({...p,mood:p.fx==='gem'?'q':'h'});
       }
+      if(staged)mark(end-.02,!visible);
       mark(end,true);
       reactions.forEach((p,i)=>{
         const [expr,motion]=poses[p.mood],start=p.start;
@@ -84,6 +104,7 @@
         if(!track||seq[0].line!==1)continue;
         // 只在整场对白和起点完全一致时使用合并轨。剪掉或重排台词后仍可逐句导出。
         const marks=seq.filter(p=>G.mapleVoice(p)).map(p=>[p.cue,p.id,p.tick-offset+Math.round(p.lead*100)]);
+        if(n>=10&&track.keys?.some(([cue,rev])=>G.RingVoices?.[cue]?.rev!==rev))continue;
         if(JSON.stringify(marks)!==JSON.stringify(track.cues))continue;
         const tail=seq.at(-1);
         if(Math.abs((tail.tick-offset)/100+tail.dur-track.dur)>.002)continue;
@@ -102,7 +123,7 @@
     for(const p of cues){
       const {start,dur,fx}=p;
       const voice=!mixed.has(p.n)&&addVoice(p);
-      if(voice)place(voice,start+p.lead);
+      if(voice)place(voice,round(start+p.lead));
       const key=p.n===5&&p.line>=12?(p.line>=25?'penguin':'pebble'):
         p.n===6&&p.line>=6?(p.line>=12?'fly':'beetle'):
         p.n===8&&p.line>=20&&p.line<26?'stones':
@@ -113,7 +134,7 @@
       }else prop=null;
       if(sounds[fx]){
         const [name,len]=sounds[fx];
-        audio('audio',start,len,{audio:{id:'official-audio:se/'+name,dur:len,offset:0,volume:.32}});
+        audio('audio',start,len,{audio:{id:'official-audio:se/'+name,dur:len,offset:0,volume:G.mapleVoice(p) ? .14 : .26}});
       }
       if(['rise','pull','buzz','charge','reveal','near','jump','warm','eyes','pulse'].includes(fx)){
         const jolt=['buzz','jump','charge','pull','pulse'].includes(fx);
@@ -122,7 +143,7 @@
       if(['pulse','warm','flash','end'].includes(fx)){
         flash('color',start,.7,{color:fx==='flash'||fx==='end'?'#ffffff':'#9bdeff',flash:true,fadeOut:.68,opacity:fx==='flash'?.94:.44});
       }
-      if(fx==='flash')flash('color',start+dur,1.94,{color:'#000000',fadeIn:.18});
+      if(fx==='flash'&&!cast)flash('color',start+dur,1.94,{color:'#000000',fadeIn:.18});
       if(fx==='rise')lights('filter',start,round(end-start),{filter:null,stageLight:[{at:0,id:'ournotesNight',fade:.7}]});
       if(p.id==='M'||p.id==='P'&&!['call','redial'].includes(fx)){
         const title=p.id==='M'||p.n===3?'陌生人':p.n===27?'排练预约':p.n>9?'手机　18:27':fx==='search'?'搜索':fx==='line'?'LINE':'动态';
@@ -148,7 +169,7 @@
     function addVoice(p){
       const key=p.cue,source=voiced&&G.mapleVoice(p);
       if(!source)return null;
-      const id='jp_'+key.replace('-','_'),name='0'+p.n+' · '+p.line+'　'+p.who+'　'+source.jp.slice(0,18);
+      const id='jp_'+key.replace('-','_'),name=String(p.n).padStart(2,'0')+' · '+p.line+'　'+p.who+'　'+source.jp.slice(0,18);
       return addAudio(id,name,source);
     }
     const album=voiced&&continuous?((track,n)=>addAudio('mix_'+n+'_'+track.rev,'0'+n+'　'+track.name+' · 日语对白',track)):null;
@@ -177,9 +198,9 @@
       images.push({id,name:name+'.png',w:1672,h:941,addedAt:Date.now(),dataUrl:backgrounds[id]});
       media.push({id,kind:'image',w:1672,h:941,name,folder:chapter});
     }
-    return {v:6,id:'story_sync2_'+list[0].id+'_'+list.length+'_'+(voiced?continuous?'mix':'edit':'mute'),name:split?'星石之塔 · 消失的名字':scenes[0].title,
+    return {v:6,id:'story_dub3_'+list[0].id+'_'+list.length+'_'+(voiced?continuous?'mix':'edit':'mute'),name:split?'星石之塔 · 消失的名字':scenes[0].title,
       savedAt:Date.now(),picture:{ratio:'16:9',ground:0,groundColor:'#000000'},
-      chapters:[{id:chapter,name:scenes[0].cast?'日常与水庭':'拾遗之森',scenes:list}],media,bundle:{images,audios}};
+      chapters:[{id:chapter,name:scenes[0].cast?'星石之塔 · 剧情回顾':'拾遗之森',scenes:list}],media,bundle:{images,audios}};
   }
   function link(story){
     const bytes=new TextEncoder().encode(JSON.stringify(story));

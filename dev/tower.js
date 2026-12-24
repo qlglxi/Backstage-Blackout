@@ -55,7 +55,7 @@ test('8 层 200 波、32 场小首领、8 场唤醒、商店和存档接续',()=
     assert.ok(T.available(f.id));assert.equal(T.roster.filter(T.available).length,3+f.i);
     assert.equal(T.budget(f.i),5+f.i);
   }
-  assert.equal(names.size,40);assert.equal(maps.size,8);assert.equal(creatures.size,20);
+  assert.equal(names.size,40);assert.equal(maps.size,8);assert.equal(creatures.size,24);
 });
 test('第一层 5 点，以后每层加 1 点，首级 1 点后续半点，能只选部分等级',()=>{
   reset(1);
@@ -207,7 +207,7 @@ test('唤醒角色的三拍、滑步、受击、换人和大招动作不会改�
 });
 test('收拍合声只在末拍实际命中时生效，扇射的多枚音弹共用一次回复',()=>{
   reset(8);
-  const f=T.floors[2],r=enter(2,[f.id,'anon']);r.wave=2;r.phase='wave';r.hp=40;
+  const f=T.floors[7],r=enter(7,[f.id,'anon']);r.wave=2;r.phase='wave';r.hp=40;
   const z=Z.spawn(G.TowerCombat.mob(f,0,2),P.x+11,P.y,2,{});z.hp=5000;
   r.aimWorld=()=>({x:z.x,y:z.y});r.stats.stageFinalHeal=4;r.castStageSkill();
   for(let i=0;i<3;i++){

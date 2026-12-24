@@ -41,10 +41,23 @@ A2 我不敢睁眼！它走了吗？！
   // 演员、情绪、中文台词、镜头、句后停顿（秒）、录音编号。自动播放和人偶舞台共用时间表。
   Object.assign(names,{R:'石头精怪',B:'第一层守层者　高松灯',F:'第一层　拾遗之森'});
   function voiceFor(page){
-    const clip=G.MapleVoices?.[page.cue];
-    return clip&&clip.actor===page.id&&clip.zh===page.text?clip:null;
+    const ring=page.n>=10;
+    const clip=ring?G.RingVoices?.[page.cue]:G.MapleVoices?.[page.cue];
+    if(!clip||clip.actor!==page.id||clip.zh!==page.text)return null;
+    if(ring&&(page.cue!==page.n+'-'+page.line||page.who!==clip.who))return null;
+    return clip;
   }
   G.mapleVoice=voiceFor;
+  // 每段语音由楼层场号、句号、发言角色、显示名和原文共同校验，画外音不驱动场内人物。
+  G.cueRingVoice=function(p){
+    if(!G.RingVoices||p.n<10)return;
+    const cue=p.n+'-'+p.line,clip=voiceFor({...p,cue});
+    if(!clip)return;
+    p.cue=cue;
+    p.lead=/^[…（]/.test(p.text) ? .18 : .10;
+    const read=.58+p.text.replace(/[，。…！？、　]/g,'').length*.118;
+    p.dur=Math.ceil(Math.max(1.24,read,p.lead+clip.dur+.24)*100)/100;
+  };
   const acts=[
     ["被锁住的地下室",[
       ["S", "d", "……果然，还是打不开。", "door", 0, "1-1"],

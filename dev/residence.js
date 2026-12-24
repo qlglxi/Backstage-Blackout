@@ -52,9 +52,9 @@ test('教学和练习不扣套餐、不给建材，室内时钟正常跨日',()=
  B.drop(r,G.Player);B.apply(r);assert.equal(r.tower.materials,undefined);assert.equal(B.data().meal,0);
  G.freePractice=false;B.data().minutes=1439;B.tick(3);assert.equal(B.time(B.data().minutes),'00:00');
 });
-test('十三场剧场与六篇四格、冬服演员、五人名单和结尾',()=>{
- const G=game(),s=G.RingStory.parts,all=Object.values(s);
- assert.equal(all.length,19);assert.equal(all.filter(x=>x.theatre).length,13);
+test('地下室与水庭主线剧场和六篇四格、冬服演员、五人名单和结尾',()=>{
+ const G=game(),s=G.RingStory.parts,all=G.StarBook.floors.flat().filter(x=>x.n>=10&&x.n<29);
+ assert.equal(all.length,33);assert.equal(all.filter(x=>x.theatre).length,27);
  for(const item of all){
   if(!item.theatre){assert.equal(item.pages.length,4);continue}
   const out=G.Sakiko.project([item],{[item.place]:'mock'},false,false).chapters[0].scenes[0];
@@ -120,13 +120,13 @@ test('旧存档保留岗位，疲劳换班不取消本次收益，扩建提高�
 });
 test('六篇幕间分镜使用独立横版四格，打包保留所有页面',()=>{
  const fs=require('node:fs'),path=require('node:path'),G=game(2);
- const comics=Object.values(G.RingStory.parts).filter(s=>!s.theatre);
+ const comics=Object.values(G.RingStory.parts).filter(s=>s.n<=28&&!s.theatre);
  assert.deepEqual(comics.map(s=>s.n),[12,14,17,22,23,24]);
  const pages=new Set();
  for(const s of comics){
-  const raw=fs.readFileSync(path.join(__dirname,'..','assets','strips',s.n+'.webp'));
-  assert.equal(raw.toString('ascii',8,12),'WEBP');
-  assert.ok(raw.length>150000);pages.add(raw.toString('base64',32,250));
+  const raw=fs.readFileSync(path.join(__dirname,'..',G.RingStory.covers[s.n]));
+  assert.equal(raw.toString('ascii',1,4),'PNG');
+  assert.ok(raw.length>150000);pages.add(require('node:crypto').createHash('sha256').update(raw).digest('hex'));
  }
  assert.equal(pages.size,6);
 });

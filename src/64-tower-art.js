@@ -19,8 +19,8 @@
   const blocks=[
     [[-9,-2,5,1],[4,-2,5,1],[-6,1,3,1],[3,1,3,1]],
     [[-6,-3,2,2],[4,1,2,2],[-3,3,3,1],[1,-4,3,1]],
-    [[-6,-3,1,4],[4,-1,1,5],[-2,-4,1,2],[-4,3,2,1]],
-    [[-7,-3,3,2],[4,-3,3,2],[-5,2,2,2],[3,2,2,2]],
+    [[-7,-3,3,1],[4,-3,2,1],[-6,3,3,1],[3,3,4,1],[-2,-1,1,2]],
+    [[-6,-4,2,2],[5,-3,2,1],[-5,2,1,2],[4,2,2,2],[1,4,1,2]],
     [[-7,0,2,1],[-4,-3,2,1],[0,-4,1,1],[3,-3,2,1],[5,0,2,1],[-3,3,1,1],[2,3,1,1]],
     [[-7,-2,2,2],[4,-2,2,2],[0,3,2,1],[-2,-4,2,1]],
     [[-6,-3,1,4],[4,0,1,3],[-5,2,3,1],[2,-3,3,1]],
@@ -81,6 +81,7 @@
   function surface(c,f,w,h){
     const rnd=rng(f.i*93+163),ink=f.color,dark='#090f22';
     rect(c,0,0,w,h,f.base);
+    if(f.i===2||f.i===3)return G.Locations.surface(c,f,w,h);
     if(f.i===0)return woodland(c,w,h,rnd);
     for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){
       const ox=x+(y%64?0:-16);
@@ -196,7 +197,8 @@
       rect(c,0,0,T,T,'#090d1b');rect(c,1,-5,30,31,f.trim);rect(c,2,-4,28,23,f.base);
       rect(c,2,-5,28,1,f.color+'a0');rect(c,4,24,24,2,'#00000077');
       if(tile===2){
-        switch(f.i){
+        if(f.i===2||f.i===3)G.Locations.crate(c,f.i);
+        else switch(f.i){
           case 1:for(let n=0;n<3;n++)gem(c,8+8*n,10,8+n%2*4,f.color);ring(c,16,18,9,'#a5eaf477');break;
           case 2:for(let n=0;n<3;n++){rect(c,4+n*9,-13+n*3,6,35,'#578955');rect(c,4+n*9,-4,7,2,'#b3bd67');}rect(c,14,1,10,13,'#ffa04d');rect(c,16,3,5,9,'#ffe58a');break;
           case 3:for(let n=0;n<4;n++){rect(c,5,1+5*n,22,3,'#b74320');rect(c,7,1+5*n,16,1,'#ffb25d');}break;
@@ -216,6 +218,7 @@
     const box=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
     const pair=(x,y,w,h,color)=>{box(x,y,w,h,color);box(32-x-w,y,w,h,color);};
     const frame=(x,y,w,h,color)=>{box(x-1,y-1,w+2,h+2,edge);box(x,y,w,h,color);};
+    if(f.i===2||f.i===3){G.Locations.sprite(c,f.i,kind);return a;}
     if(f.i===1){G.Tide.sprite(kind,c);return a;}
     if(f.i===0){
       if(kind===5){
@@ -283,7 +286,7 @@
     return a;
   }
   function install(f){
-    for(let i=0;i<(f.i===1?10:6);i++)G.Sprites.register('rift-'+f.i+'-'+i,sprite(f,i));
+    for(let i=0;i<(f.i===1?10:f.i===2||f.i===3?8:6);i++)G.Sprites.register('rift-'+f.i+'-'+i,sprite(f,i));
   }
   function shot(c,b){
     c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));

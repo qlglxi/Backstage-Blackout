@@ -58,7 +58,7 @@
     const i=p.index??Math.floor(p.t/1.65)%4;
     G.TowerMotion.preview(p.ctx,p.ch,p.t,i===4?0:i,i===4);
   }
-  const settling=()=>!G.freePractice&&T.progress().pending?.floor===0;
+  const settling=()=>!G.freePractice&&[0,2,3].includes(T.progress().pending?.floor);
   function returnToRing(){
     G.MapleAlbum.camera(()=>{G.game.toMenu();G.UI.toast('合影已收进相册。灯也回到了 RiNG！');G.RingStory.arrival()});
   }
@@ -77,12 +77,13 @@
     if(!root)return;
     const p=T.progress();
     if(p.pending){reward();return;}
+    if(p.homecoming!=null&&!G.freePractice)return G.RingStory.homecoming();
     if(p.returnPhoto&&!G.freePractice){returnToRing();return;}
     floor=previous?.floor?.i??(p.cleared%T.floors.length);team=p.team.slice();reserve=p.reserve??null;slot=0;deck=previous?.deck||0;
     lobby();
   }
   function book(id){
-    const all=T.decks(),index=all.findIndex(d=>d.hero===id),d=all[index],ch=G.CHARS[id];
+    const all=T.decks(),index=all.findIndex(d=>d.hero===T.cardHero(id)),d=all[index],ch=G.CHARS[id];
     const list=T.roster.map(k=>'<button data-book="'+k+'" aria-pressed="'+(id===k)+'">'+portrait(k)+'<small>'+G.CHARS[k].short+'</small></button>').join('');
     const cards=d.picks.map((u,i)=>'<div class="sCard"><small>0'+(i+1)+'　'+(u.max===1?'单次解锁':'可叠 3 级')+'</small><h3>'+u.name+'</h3><p>'+u.desc+'</p></div>').join('');
     frame('专属强化','<div class="book"><div class="bench">'+list+'</div>'+
@@ -124,12 +125,13 @@
     const p=T.progress(),f=T.floors[floor],locked=floor>p.cleared;
     const route=T.floors.map((m,i)=>'<button data-floor="'+i+'" class="step" aria-pressed="'+(i===floor)+'" style="--tone:'+m.color+'"><strong>'+pad(i+1)+'</strong><span>'+m.title+'</span><em>'+(i<p.cleared?'✓':i===p.cleared?'◆':'◇')+'</em></button>').join('');
     const group=team.map((id,i)=>'<button class="member" data-slot="'+i+'" aria-pressed="'+(slot===i)+'">'+portrait(id)+'<span><small>'+(i?'02 主控':'01 首发')+'　·　'+equip(id).name+'</small><strong>'+G.CHARS[id].name+'</strong></span></button>').join('');
-    const roster=T.roster.map((id,i)=>'<button data-id="'+id+'" aria-pressed="'+(team.includes(id)||reserve===id)+'" class="face '+(T.available(id)?'':'locked')+'">'+portrait(id)+'<small>'+G.CHARS[id].short+'</small><b>'+(id===reserve?'T':team.includes(id)?team.indexOf(id)+1:T.available(id)?'':(i-1)+'F')+'</b></button>').join('');
+    const roster=T.members().map((id,i)=>'<button data-id="'+id+'" aria-pressed="'+(team.includes(id)||reserve===id)+'" class="face '+(T.available(id)?'':'locked')+'">'+portrait(id)+'<small>'+G.CHARS[id].short+'</small><b>'+(id===reserve?'T':team.includes(id)?team.indexOf(id)+1:T.available(id)?'':(i-1)+'F')+'</b></button>').join('');
     const decks=T.decks();
-    if(deck&&!team.includes(decks[deck].hero))deck=0;
-    const opts=decks.map((d,i)=>d.hero&&!team.includes(d.hero)?'':'<option value="'+i+'" '+(deck===i?' selected':'')+'>'+d.name+(d.hero?' · '+G.CHARS[d.hero].short:'')+'</option>').join('');
+    const assigned=hero=>team.find(id=>T.cardHero(id)===hero);
+    if(deck&&!assigned(decks[deck].hero))deck=0;
+    const opts=decks.map((d,i)=>d.hero&&!assigned(d.hero)?'':'<option value="'+i+'" '+(deck===i?' selected':'')+'>'+d.name+(d.hero?' · '+G.CHARS[assigned(d.hero)].short:'')+'</option>').join('');
     const kept=Object.entries(T.inheritance(floor)).map(([id,n])=>T.byId.get(id).name+' ×'+n);
-    frame('星石之塔','<main><aside><div class="row"><small>空间路线</small><b>'+p.cleared+' / 8</b></div>'+route+
+    frame(G.sampleFloor?'星石之塔 · 独立试玩':'星石之塔','<main><aside><div class="row"><small>空间路线</small><b>'+p.cleared+' / 8</b></div>'+route+
       '<p>每层 25 波 · 逢 5 迎战<br>击败守层者后可编入队伍</p></aside><section>'+
       '<div class="scene"><canvas width="480" height="128" id="twScene"></canvas><div class="scape"></div><div class="stageTitle"><small>FLOOR　'+pad(floor+1)+'　/　08</small><h2>'+f.title+'</h2><span>25 波守层者　<b>'+f.look.name+'</b>　<button data-demo>招式预览</button></span></div><canvas id="twActor" class="pixel" width="176" height="128"></canvas></div>'+
       '<div class="floorRule"><b>'+G.Field.rules[f.i][0]+'</b><span>'+G.Field.rules[f.i][1]+'</span><small>C 切换视角</small></div>'+
@@ -162,6 +164,7 @@
   function panorama(f){
     const c=find('#twScene').getContext('2d'),col=f.color;
     const box=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.floor(x),Math.floor(y),w,h);};
+    if(f.i===2||f.i===3)return G.Locations.scene(c,f.i===2?'factory':'shore',480,128);
     if(f.i===0&&G.TowerArt.grove){
       const bg=G.TowerArt.grove,paint=()=>{c.drawImage(bg,0,0,480,128);box(0,0,480,128,'#10102344');};
       if(bg.naturalWidth)paint();else bg.addEventListener('load',paint,{once:true});
@@ -279,6 +282,9 @@
         if(completed===0&&!G.freePractice){
           root.close();
           G.Director.play(G.Director.key(completed,26),returnToRing);return;
+        }
+        if((completed===2||completed===3)&&!G.freePractice){
+          root.close();G.RingStory.homecoming();return;
         }
         if(completed===1&&!G.freePractice){
           root.close();G.Director.play('F2/after',()=>{G.game.toMenu();G.UI.toast('已带回折叠椅　× 1')});return;

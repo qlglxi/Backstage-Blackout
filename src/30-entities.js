@@ -50,6 +50,7 @@
       Player.faceAngle = Player.renderAngle = Player.turnLean = 0;
       Player.diagonalGrace = 0;
       Player.flash = 0; Player.hurtCd = 0; Player.holdLift = 0;
+      Player.queuedSlide = null;
       Player.slideCd = Player.slideT = Player.perfectSlides = 0;
       Player.slideRewarded = false;
       Player.walking = false; Player.walkT = Player.gait = 0;
@@ -81,10 +82,33 @@
       Player.turnLean = G.lerp(Player.turnLean, lean * 0.9, 1 - Math.exp(-18 * dt));
     },
 
-    startSlide: function (run) {
+    // 只缓存冷却最后 100ms 的一次按下，使用当时的移动方向。换场、暂停和松焦均作废。
+    slideInput: function(run,active,pressed) {
+      if(!active||run.ended||Player.dead||run.finale?.blink||run.kasumiHold||
+          !['wave','rest','intro'].includes(run.phase)){
+        Player.queuedSlide=null;return false;
+      }
+      const buffered=Player.queuedSlide;
+      if(buffered&&(buffered.run!==run||buffered.phase!==run.phase||buffered.wave!==run.wave||
+          Player.slideCd>.101||!G.Tutorial.allowed(run,'shift')))Player.queuedSlide=null;
+      if(pressed){
+        Player.queuedSlide=null;
+        if(Player.slideCd>0&&Player.slideCd<=.1){
+          Player.queuedSlide={run,phase:run.phase,wave:run.wave,axis:{...G.Input.axis()}};
+          return false;
+        }
+        return Player.startSlide(run);
+      }
+      if(Player.queuedSlide&&Player.slideCd<=0){
+        const {axis}=Player.queuedSlide;Player.queuedSlide=null;
+        return Player.startSlide(run,axis);
+      }
+      return false;
+    },
+    startSlide: function (run, direction) {
       if (Player.dead || G.game.paused || run.ended || run.finale?.blink || run.kasumiHold || Player.slideCd > 0) return false;
       if (run.phase !== 'wave' && run.phase !== 'intro' && run.phase !== 'rest') return false;
-      var axis = G.Input.axis();
+      var axis = direction||G.Input.axis();
       if (axis.len > 0) {
         Player.slideX = axis.x;
         Player.slideY = axis.y;
@@ -153,7 +177,8 @@
       var spd = char.speed * run.stats.speedMul * G.Riffs.factor(run,'speed') * (run.musicScene?.grade.moveSpeed || 1);
       if(run.tower?.support?.haste>0)spd*=1.25;
       var targetVx = ax.x * spd, targetVy = ax.y * spd;
-      var accel = run.tower?.field?.ice ? (ax.len ? 5 : 1.6) : 16;   // 加减速系数，给一点点惯性，手感不至于太"硬"
+      var reversing=Player.vx*targetVx+Player.vy*targetVy<0;
+      var accel = run.tower?.field?.ice ? (ax.len ? 5 : 1.6) : (!ax.len ? 23 : reversing ? 24 : 18);   // 加减速系数，给一点点惯性，手感不至于太"硬"
       Player.vx = G.lerp(Player.vx, targetVx, clamp(accel * dt, 0, 1));
       Player.vy = G.lerp(Player.vy, targetVy, clamp(accel * dt, 0, 1));
       if (Math.abs(Player.vx) < 1) Player.vx = 0;
@@ -239,7 +264,7 @@
       }
       Player.hp -= dmg;
       if (dmg > 0) G.Music.breakCombo(run);
-      if (dmg > 0 || absorbed > 0) G.Finale.hurt(run);
+      if (dmg > 0 || absorbed > 0) {G.Finale.hurt(run);if(run.tower?.floor.i===2)G.FactoryStory.hurt(run);}
       run.waveLost += dmg;
       if (run.riffs) G.Riffs.emit(run,'hurt',{lost:dmg,blocked:absorbed});
 
@@ -1261,6 +1286,7 @@
     if (z.def.insect && (source === 'anon' || (!source && direct && run.charId === 'anon') ||
         (finale && run.finale?.blink))) dmg *= 1.35;
     // 只对直接命中结算一次节拍倍率，避免连锁伤害再乘一遍。
+    if(direct&&amount>0&&run.tower?.floor.i===2)dmg*=G.FactoryStory.hit(run,z,source||run.charId);
     if (direct && run.musicScene) dmg *= run.musicScene.grade.mul;
     if (z.isBoss && run.stats.bossDmg) dmg *= 1 + run.stats.bossDmg;
     if (direct && run.shield > 0 && run.stats.shieldDmg) dmg *= 1 + run.stats.shieldDmg;

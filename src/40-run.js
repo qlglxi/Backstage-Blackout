@@ -190,6 +190,7 @@
     }
     // 两个角色共用一套属性成长，但"角色专属"卡片只影响对应角色的武器
     this.upgradeStacks = {};
+    this.cardSources = { inherited: {}, gift: {}, shop: {} };
     this.riffs = null;
     this.rental = null;
     var deck = relay || encore || !G.Pools ? null : G.Pools.active();
@@ -592,9 +593,8 @@
     };
   };
 
-  Run.prototype.playerAttack = function () {
-    var ch = this.char();
-    if (this.finale?.blink || this.weaponCd > 0 || this.kasumiHold) return;
+  // Preview the same attack interval without consuming attack effects.
+  Run.prototype.attackInterval = function (ch, inspect=false) {
     /* 「余韵」：刚放完技能的一小段时间里攻速更高（每层 -20%，最多比原来快 40%） */
     var encoreMul = (this.encoreT > 0 && this.stats.encore)
       ? Math.max(0.6, 1 - 0.2 * this.stats.encore) : 1;
@@ -605,15 +605,21 @@
         (this.upgradeStacks.harmony || 0) + (this.upgradeStacks.aura || 0);
       ensMul = 1 - Math.min(0.3, 0.06 * timedStacks * this.stats.ensemble);
     }
-    /* 「安可加演」：换人时攒下的那一下加成，用掉就清（打空也算用掉） */
-    var hitMul = 1;
-    if (this.nextHitMul > 1) { hitMul = this.nextHitMul; this.nextHitMul = 1; }
     /* 「狂暴之刃（羊刀）」：叠起来的狂暴层数直接换成攻速（层数在命中时涨、停手 10 秒清零） */
     var rageMul = 1;
     if (ch.id === 'anon' && this.stats.rageblade && this.rageStacks > 0) {
       rageMul = 1 / (1 + 0.04 * this.rageStacks);
     }
-    this.weaponCd = ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo') * (G.Support.active(this,0) ? .75 : 1) / (this.musicScene?.grade.attackSpeed || 1);
+    return ch.cd * this.stats.cdMul * encoreMul * ensMul * rageMul * G.Riffs.factor(this,'tempo',inspect) * (G.Support.active(this,0) ? .75 : 1) / (this.musicScene?.grade.attackSpeed || 1);
+  };
+
+  Run.prototype.playerAttack = function () {
+    var ch = this.char();
+    if (this.finale?.blink || this.weaponCd > 0 || this.kasumiHold) return;
+    /* 「安可加演」：换人时攒下的那一下加成，用掉就清（打空也算用掉） */
+    var hitMul = 1;
+    if (this.nextHitMul > 1) { hitMul = this.nextHitMul; this.nextHitMul = 1; }
+    this.weaponCd = this.attackInterval(ch);
     G.Music.action(this);
     var aim = this.aimWorld();
     var ang = G.angleTo(Player.x, Player.y, aim.x, aim.y);
@@ -862,6 +868,7 @@
   Run.prototype.endWave = function () {
     if (this.finale) G.Finale.finish(this);
     G.Riffs.emit(this,'clear',this.wave);
+    if(this.tower?.floor.i===2)G.FactoryStory.finish(this);
     var W = G.WAVES;
     // 波次奖励
     var bonus = 8 + this.wave * 3;
@@ -878,6 +885,11 @@
       this.phaseT = W.rest;
       this.toastMsg('第 ' + this.wave + ' 波清空！+ ' + bonus + ' 金币', C.gold);
       G.Save.data.bestWave = Math.max(G.Save.data.bestWave || 1, this.wave);
+    }
+    // 先完成结算，再把商店或休息计时冻结在幕间，跳过时不会重发奖励。
+    if([2,3].includes(this.tower?.floor.i)&&!this.tower.training&&!G.freePractice){
+      const ids=G.RingStory.waves['F'+(this.tower.floor.i+1)+'/clear'+this.wave];
+      if(ids)G.RingStory.play(ids);
     }
   };
 
@@ -913,6 +925,8 @@
     if (!pool.length) return false;
     var pu = pool[Math.floor(Math.random() * pool.length)];
     pu.apply(this);
+    const gifts=this.cardSources.gift;
+    gifts[pu.id]=(gifts[pu.id]||0)+1;
     this.upgradeStacks[pu.id] = (this.upgradeStacks[pu.id] || 0) + 1;
     this.hp = Math.min(this.hp, this.stats.hpMax);
     Fx2.float(Player.x, Player.y - 30, pu.name + ' +1', C.gold, 1.1, true);
@@ -926,6 +940,8 @@
     this.coins -= it.price;
     it.apply(this);
     it.sold = true;
+    const bought=this.cardSources.shop;
+    bought[it.id]=(bought[it.id]||0)+1;
     G.Sfx.pick();
     Fx2.float(Player.x, Player.y - 34, it.name, C.gold, 1.2, true);
   };
@@ -1084,7 +1100,19 @@
 
     var canAct = (this.phase === 'wave' || this.phase === 'rest' || this.phase === 'intro') && !Player.dead;
     if (canAct && (!this.tutorial || this.tutorial.step==='combat') && G.Input.pointer.down) this.playerAttack();
-    if (canAct && this.tower) {G.TowerCombat.tick(this,dt);G.Support.tick(this,dt);if(!this.tutorial)G.Field.tick(this,dt);if(Player.dead||this.ended)return;}
+    if (canAct && this.tower) {G.TowerCombat.tick(this,dt);G.Support.tick(this,dt);if(this.tower.frontRow)G.FactoryStory.tick(this,dt);if(!this.tutorial)G.Field.tick(this,dt);if(Player.dead||this.ended)return;}
+    if(canAct&&[0,1,2,3].includes(this.tower?.floor.i)&&this.wave===25&&!this.tower.training&&!this.tower.interlude&&
+        this.bossAlive?.hp<=this.bossAlive?.hpMax*.5){
+      this.tower.interlude=true;
+      if(!G.freePractice&&document.getElementById('ringChapters')){
+        if(this.tower.floor.i===3){
+          const d=this.tower.field;
+          d.vents.length=0;d.next=d.time+.85;
+          this.toastMsg('初华　「能帮我挡两次吗？」','#ffce8e');
+        }
+        G.RingStory.play([G.RingStory.half[this.tower.floor.i]]);return;
+      }
+    }
     if (canAct) this.updateStageSkill(dt);
     if (canAct && this.finale) G.Finale.update(this, dt);
 

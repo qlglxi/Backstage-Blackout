@@ -318,7 +318,7 @@
       ['鼠标', '瞄准'],
       ['鼠标左键（可长按）', '三拍连击，滑步后 1 秒内可直接接第三拍'],
       ['Shift', '朝移动方向滑步，原地时朝准星滑步。'],
-      ['空格', '合圈充能 5%，终演中合圈续拍，节奏逐渐加快'], 
+      ['空格', '合圈充能 5%，终演中合圈续拍，节奏逐渐加快'],
       ['Q', '技能（爱音回旋斩 / 祥子音符风暴）'],
       ['E  /  R', 'E 演出技  ·  R 终演技（绯弦瞬闪 / 星穹返奏）'],
       ['Tab', '换人（冷却 6 秒，换人时回复少量生命或获得护盾）'],
@@ -792,6 +792,11 @@
       txt(ctx,h.short+' · '+detail,x+54,y+45,{size:13,color:C.text});
       bar(ctx,x+54,y+53,statW-66,4,1-s.cd/s.kit.cd,h.color);
     }
+    if(!G.Touch?.enabled && !run.tutorial){
+      const y=run.tower?.support?171:95;
+      panel(ctx,rx-statW,y,statW,30,{fill:'rgba(12,10,20,.78)'});
+      txt(ctx,'I  角色属性      K  本局强化',rx-statW/2,y+20,{size:15,color:C.text,align:'center'});
+    }
     /* --- 屏幕中上的临时提示 --- */
     var starWindup = run.bossAlive && run.bossAlive.state === 'kasumi-stars';
     var performance = run.bossAlive?.cue || (run.bossAlive && G.CharacterBosses.status(run.bossAlive));
@@ -983,7 +988,14 @@
         addHit(x, y0 + rise, cw, chh, function () { run.pickCard(idx); });
       })(i);
     }
+    if(!G.Touch?.enabled){
+      const ax=W/2+240,ay=142;
+      panel(ctx,ax,ay,194,46,{fill:C.panel,border:hovering(n)?C.pink:C.line});
+      txt(ctx,'K　查看本局强化',ax+97,ay+30,{size:18,align:'center',color:C.text});
+      addHit(ax,ay,194,46,()=>G.RunInfo.open('cards'));
+    }
     flushHit();
+    if(G.RunInfo.isOpen())return;
 
     if (run.relay) drawNextBoss(ctx, run, y0 + chh + 24);
     txt(ctx, '← →  切换      Enter  确认      1–' + n + '  直接选择      U  强化图鉴',
@@ -1378,7 +1390,7 @@
     var W = CFG.VIEW_W, H = CFG.VIEW_H;
     ctx.fillStyle = 'rgba(6,5,12,0.66)';
     ctx.fillRect(0, 0, W, H);
-    var pw = 380, ph = run.tower ? 354 : 340, px = (W - pw) / 2, py = (H - ph) / 2;
+    var pw = 380, ph = run.tower?.freeTrial ? 464 : 412, px = (W - pw) / 2, py = (H - ph) / 2;
     if(run.tower){
       px=W/2-448;
       if(run.tower.support)py-=50;
@@ -1393,6 +1405,8 @@
 
     var opts = [
       ['resume', '继续游戏'],
+      ['stats', '角色属性　 I'],
+      ['cards', '本局强化　 K'],
       ['settings', '画面与声音'],
       ['restart', run.rental ? '重新开始（归还卡组）' : '重新开始'],
       ['menu', run.tutorial ? '退出教程，返回主菜单' : run.practice ? '返回 Boss 编排' : '结束本局并结算']
@@ -1431,6 +1445,7 @@
   function pauseAction(id) {
     var game = G.game;
     if(id==='party')backToParty();
+    else if (id === 'stats'||id === 'cards') G.RunInfo.open(id);
     else if (id === 'resume') game.paused = false;
     else if (id === 'settings') openSettings();
     else if (id === 'restart') game.restartCurrent();
@@ -1668,6 +1683,7 @@
   };
   ui.draw = draw;
   ui.tick = function (dt) { ui.t += dt; if(ui.screen==='menu')ui.roomTime=(ui.roomTime||0)+dt; };
+  ui.drawCardIcon = drawCardIcon;
   G.UI = ui;
   G.ui = ui;
   G.el = { ui: ui };

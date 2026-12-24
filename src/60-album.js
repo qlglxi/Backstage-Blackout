@@ -53,8 +53,8 @@
       '<div class="maIntro">'+intro+'<div class="maActions">'+(required?'':btn('exit','返回'))+btn('shoot','◎　拍下合影','maPrimary')+'</div></div></div>','shoot');
   }
   function shelf(){
-    const p=G.Save.data.tower,own=unlocked(p);
-    const head='<header><div><small>RiNG　 /　 拾遗之森</small><h2>星石相册</h2></div><div class="maActions"><span>'+(own?'03':'00')+' / 03</span>'+btn('exit','合上相册　×')+'</div></header>';
+    const p=G.Save.data.tower,own=unlocked(p);index=p.mapleCover||0;
+    const head='<header><div><small>RiNG　 /　 归途</small><h2>星石相册</h2></div><div class="maActions"><span>'+String((own?3:0)+(p.photos?.length||0)).padStart(2,'0')+' / 05</span>'+btn('exit','合上相册　×')+'</div></header>';
     const prints=captions.map(([title],i)=>'<button class="maPrint" data-photo="'+i+'" '+(own?'':'disabled')+'>'+
       (own?'<img src="'+art.shots[i]+'" alt="">':'<span class="maEmpty">✧</span>')+'<strong><em>'+number(i)+'</em>　'+(own?title:'尚未收录')+'</strong>'+
       (own&&i===p.mapleCover?'<span class="maBadge">封面</span>':'')+'</button>').join('');
@@ -62,6 +62,7 @@
     const info=own?'爱音的绯红斗篷，灯的墨绿披肩，祥子的星图长外套。星石把森林的颜色留在了合影里。':
       can?'你已经唤醒了灯。星石还记得当时的森林，可以回到枫树下补拍合影。':'唤醒第一层的高松灯，和她一起拍下回程合影。';
     show('shelf','<div class="maBook">'+head+'<div class="maPrints">'+prints+'</div><footer><p>'+info+'</p>'+
+      (p.photos||[]).map(i=>btn('later-'+i,extras[i][0]+' · '+extras[i][1])).join('')+
       (can?btn('again','回到枫树下补拍','maPrimary'):own?btn('again','再拍一次'):'')+'</footer></div>',own?String(index):can?'again':'exit');
   }
   function open(){
@@ -80,8 +81,30 @@
       '<div class="maActions">'+buttons+'</div></footer></div>',proof?'save':'shelf');
   }
   let proofZoom=false;
+  const extras={2:['节拍工厂','第一排正中间','assets/strips/f3-snapshot.png'],3:['落日片场','一间双人房','assets/strips/4.webp']};
+  function later(i,take=false,done){
+    if(!root)return done?.();
+    const [place,title,src]=extras[i];
+    required=take;back=done;index=i;
+    const caption=i===2?'灯把星石别在画纸上。立希坚持要把检票员也拍进去。祥子赶在快门响起前挤进了镜头。':'初华要了两张照片。海边的这一张，还有文化祭那天，祥子站在琴凳旁边的那张。';
+    show('later','<div class="maLight"><header><small>'+place+'　/　'+title+'</small>'+btn('enlarge','查看原画　↗')+'</header>'+
+      '<div class="maViewer"><span></span><img class="maPhoto" data-photo="enlarge" src="'+src+'" alt="'+title+'"><span></span></div>'+
+      '<footer><div><h3>'+title+'</h3><p>'+caption+'</p></div>'+btn(take?'capture':'shelf',take?'◎　拍下合影':'返回相册','maPrimary')+'</footer></div>',take?'capture':'shelf');
+  }
   function act(a){
     if(!root.open)return;
+    if(a==='enlarge'&&mode==='later'){
+      show('laterZoom','<button class="maFull" data-photo="reduce"><img alt="'+extras[index][1]+'" src="'+extras[index][2]+'"></button>','reduce');return;
+    }
+    if(a==='reduce'&&mode==='laterZoom'){later(index,required,back);return;}
+    if(a==='capture'&&mode==='later'&&required){
+      const p=progress();if(p.homecoming!==index)return;
+      if(!p.photos.includes(index))p.photos.push(index);
+      G.Save.save();root.querySelector('.maLight').classList.add('maFlash');
+      const b=root.querySelector('[data-photo="capture"]');b.textContent='收进相册，回到 RiNG　→';b.dataset.photo='leave';return;
+    }
+    if(a==='leave'&&mode==='later'&&required&&progress().photos.includes(index)){close();return;}
+    if(a.startsWith('later-')&&mode==='shelf'&&progress().photos.includes(+a.slice(6))){later(+a.slice(6));return;}
     if(a==='full'){
       proofZoom=mode==='proof';
       show('full','<button class="maFull" data-photo="unzoom" aria-label="返回照片"><img src="'+art.shots[index]+'" alt="'+captions[index][0]+'"></button>','unzoom');
@@ -103,7 +126,7 @@
     root.onclick=e=>{const b=e.target.closest('[data-photo]');if(b&&!b.disabled)act(b.dataset.photo)};
     root.oncancel=e=>{
       e.preventDefault();
-      if(mode==='full')act('unzoom');else if(mode==='view')shelf();else if(!required&&mode!=='guardian')close();
+      if(mode==='laterZoom')act('reduce');else if(mode==='later'&&!required)shelf();else if(mode==='full')act('unzoom');else if(mode==='view')shelf();else if(!required&&mode!=='guardian')close();
     };
     root.onkeydown=e=>{
       if(['proof','view','full'].includes(mode)&&['ArrowLeft','ArrowRight'].includes(e.key)){
@@ -112,5 +135,5 @@
       if(e.repeat&&['Enter',' '].includes(e.key))e.preventDefault();
     };
   }
-  G.MapleAlbum={art,open,camera,guardian,home,unlocked,commit,isOpen:()=>!!root?.open};
+  G.MapleAlbum={takiPhoto:extras[2][2],uikaPhoto:extras[3][2],later,art,open,camera,guardian,home,unlocked,commit,isOpen:()=>!!root?.open};
 })();

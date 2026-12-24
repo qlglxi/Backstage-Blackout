@@ -16,6 +16,12 @@
       dmg:6+variant,shotCd:2.6-variant*.23,shotRange:185+15*variant,shotSpeed:118+f.i*9,
       shotDmg:5+variant,armor:!type&&variant===3?.22:0,xp:type?10:7,coin:2,size:type?26:24,
       r:7,rift:true,floorIndex:f.i};
+    if(f.i===2||f.i===3){
+      const k=type>1?type+4:type;
+      Object.assign(unit,{sprite:'rift-'+f.i+'-'+k,ai:type===1||type===3?'ranged':'walk',
+        hp:[31,28,51,23][type]+(f.i-2)*5,speed:[59,40,34,66][type],armor:type===2?.36:0,
+        shotCd:type===3?1.8:2.4,shotRange:type===3?142:201,color:[f.color,'#93eee0','#f49791','#ddc0ff'][type]});
+    }
     return f.i===1?G.Tide.tune(unit,type):unit;
   }
   // 每层远程小怪使用不同弹道。角度相同的弹体用速度差拉开间隔。
@@ -39,6 +45,8 @@
     const types=f.i===0&&w===20?['rush','fan','rush','cross']:main?hero.types:[['bolt','scatter','duet','lance'][k],patterns[(f.i+k*2)%8],
       ['radial','meteor','frost','rush'][k],hero.types[3]];
     if(f.i===1&&!main)types.splice(0,4,...[['bolt','rush','fan','rush'],['duet','garden','bloom','nova'],['duet','beam','cross','spiral'],['bolt','meteor','rush','nova']][k]);
+    if(!main&&f.i===2)types.splice(0,4,...[['hammer','fan','rush','cross'],['duet','beam','duet','spiral'],['slash','pull','rush','storm'],['hammer','meteor','cross','nova']][k]);
+    if(!main&&f.i===3)types.splice(0,4,...[['rush','fan','scatter','rush'],['beam','radial','lance','cross'],['pull','spiral','nova','fan'],['bolt','duet','beam','meteor']][k]);
     return {...G.ENEMIES.boss,tideBoss:f.i===1&&!main?k:-1,ai:'rift',id:main?f.id:'sentinel-'+f.i+'-'+k,
       sprite:main?'guard-captain':'rift-'+f.i+'-'+(k+2),bossLook:main?f.look:null,
       name:main?hero.name:f.mini[k],color:f.color,rift:true,guardian:main,types,

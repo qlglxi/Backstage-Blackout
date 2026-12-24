@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),H=require('./harness');
 const env=H.buildSandbox();
 Object.assign(env.sandbox,{TextEncoder,btoa});
-const G=H.loadGame(env),nodes=Object.values(G.TowerStory.builtins).filter(x=>x.theatre);
+const G=H.loadGame(env),nodes=Object.values(G.TowerStory.templates).filter(x=>x.theatre);
 const doc=G.Sakiko.project(nodes,G.StageBackgrounds,true);
 test('九场剧场 · 分布在五个节点，工程保留全部对白与手机事件',()=>{
   assert.equal(nodes.map(s=>s.key).join(','),'chapter1,opening,F1/20,F1/25,F1/after');

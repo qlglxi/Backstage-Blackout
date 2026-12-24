@@ -89,7 +89,10 @@
   }
   function close(){
     G.Input.clear();root.close();root.replaceChildren();leave=null;
-    if(G.game.screen==='play'&&!G.game.paused&&!G.game.run.ended)G.Sfx.startMusic();
+    // 连续场次在同一任务中挂接，避免两场之间重启一个节拍。
+    Promise.resolve().then(()=>{
+      if(!isOpen()&&!G.RingStory?.isOpen()&&G.game.screen==='play'&&!G.game.paused&&!G.game.run.ended)G.Sfx.startMusic();
+    });
   }
   function show(entry,caption,next,options={}){
     const preview=!!options.preview,editor=!!options.editor;
@@ -216,7 +219,7 @@
       overlay.classList.add('tdChapterFilm','tdMaple');
       const head=get('strong');
       head.after(select);
-      const transcript=G.Touch?.enabled?document.createElement('button'):null;
+      const transcript=(G.Touch?.enabled||window.matchMedia?.('(max-width:640px)')?.matches)?document.createElement('button'):null;
       if(transcript){
         transcript.className='mtTranscript';transcript.onclick=step;
         screen.after(transcript);
@@ -227,22 +230,32 @@
       const back=control(btn,'上一句'),auto=control(back,'自动'),save=control(script,'导出工程');
       const replay=control(auto,'重听'),dub=control(script,'日语配音');
       let voiced=japaneseVoice??(G.Save.data.pref.sound!==false);
+      const hasVoice=s=>s.pages.some(p=>G.mapleVoice(p));
+      replay.dataset.replay='';auto.dataset.auto='';dub.dataset.dub='';
+      replay.title='从头重听这一句（R）';
+      back.title='上一句（←）';
+      const mark=document.createElement('div');mark.className='jpPosition';mark.hidden=true;
+      const progress=document.createElement('i');mark.append(progress);
       // 每次跳句都废弃上一句的事件，避免在新字幕下响起旧音频。
-      let player=null,serial=0,leadTimer,started=0,finished=0;
+      let player=null,serial=0,leadTimer,started=0,finished=0,paused=false;
+      const caption=()=> (pos+1)+' / '+part.pages.length+(transcript?'　·　点击继续':'　·　← → 翻页');
+      function position(v){
+        progress.style.transform='scaleX('+Math.min(1,Math.max(0,v))+')';
+      }
       function clearLine(){
-        serial++;
+        serial++;paused=false;mark.hidden=true;position(0);
         clearTimeout(leadTimer);
         clearTimeout(clock);
         if(player){
-          player.onended=player.onerror=null;
+          player.onended=player.onerror=player.ontimeupdate=player.onplaying=null;
           player.pause();player.removeAttribute('src');player.load();player=null;
         }
       }
       function schedule(){
         clearTimeout(clock);
-        if(!autoOn||finished===null)return;
+        if(!autoOn||paused||finished===null)return;
         const p=part.pages[pos],id=serial,now=performance.now();
-        const after=Math.max(started+p.dur*1000,finished+(player?240:0));
+        const after=Math.max(started+p.dur*1000,finished+(player?170:0));
         const wait=Math.max(100,after+(p.pause+.14)*1000-now);
         clock=setTimeout(()=>{
           if(id!==serial||!autoOn||done)return;
@@ -254,27 +267,32 @@
         const p=part.pages[pos],clip=G.mapleVoice(p),id=serial;
         started=performance.now();finished=started;
         replay.disabled=!voiced||!clip;
+        overlay.dataset.cue=clip?p.cue:'';
+        status.textContent=caption();
         if(!clip||!voiced){schedule();return}
         finished=null;
         const a=player=new Audio();
         a.volume=.93;a.preload='auto';
+        a.ontimeupdate=()=>{if(id===serial&&a.duration)position(a.currentTime/a.duration)};
+        a.onplaying=()=>{if(id===serial&&!paused){mark.hidden=false;status.textContent=caption()}};
+
         const fail=()=>{
-          if(id!==serial||done)return;
-          quiet();finished=performance.now();
+          if(id!==serial||done||paused)return;
+          quiet();mark.hidden=true;finished=performance.now();
           status.textContent='点击「重听」播放这句日语';
         };
         a.onerror=fail;
         a.onended=()=>{
           if(id!==serial||done)return;
-          finished=performance.now();schedule();
+          finished=performance.now();position(1);schedule();
         };
         a.src=clip.src;
-        const play=()=>{if(id===serial&&!done)a.play().catch(fail)};
+        const play=()=>{if(id===serial&&!done&&!paused)a.play().catch(err=>{if(!paused&&err?.name!=='AbortError')fail()})};
         if(immediate)play();else leadTimer=setTimeout(play,Math.round(p.lead*1000));
       }
       replay.onclick=()=>{quiet();speak(true);btn.focus({preventScroll:true})};
       back.dataset.back='';
-      let live=options.live??(navigator.onLine&&(localStorageMode()||(G.Touch?.enabled?'local':'live'))==='live'),part=scene;
+      let live=options.live??(navigator.onLine&&(localStorageMode()||('local'))==='live'),part=scene;
       const initial=options.gallery?Number(location.hash.match(/^#theatre-([1-9])$/)?.[1]):0;
       if(initial){
         part=choices.find(s=>s.pages.some(p=>p.n===initial));
@@ -292,7 +310,7 @@
       function onVisibility(){
         if(document.hidden&&!live){
           quiet();
-          if(finished===null){clearLine();finished=performance.now();status.textContent='已暂停，点击「重听」从本句开始'}
+          if(finished===null){clearLine();paused=true;status.textContent='已暂停，点击「重听」或「自动」继续'}
         }
       }
       document.addEventListener('visibilitychange',onVisibility);
@@ -314,27 +332,34 @@
         const p=part.pages[pos],last=pos===part.pages.length-1;
         select.value=p.n;back.disabled=pos===0;
         btn.textContent=(last?nextText():'下一句')+' →';
-        status.textContent=(pos+1)+' / '+part.pages.length+(transcript?'　·　点击继续':'　·　点击或空格继续');
-        if(transcript)transcript.textContent=(p.who?p.who+'　':'')+p.text;
+        status.textContent=caption();
+        if(transcript){
+          const name=document.createElement('b');name.textContent=p.who||'◇';
+          transcript.replaceChildren(name,document.createTextNode(p.text));transcript.scrollTop=0;
+        }
         view.draw(p,pos);speak();
-  
+
       }
       function step(){if(pos+1>=part.pages.length)endPart();else{pos++;localDraw()}}
       function mount(n){
         reset();
-        if(part.key==='opening')stopScore=G.mapleScore();
+
         from=part.pages.findIndex(p=>p.n===n);
         pos=from;sub=part.pages.slice(from);
         select.value=n;head.textContent=part.title;
+        if(part.location)head.title=part.location;
         if(transcript)transcript.hidden=live;
         auto.hidden=back.hidden=replay.hidden=live;
+        if(transcript)transcript.disabled=live;
         dub.textContent=voiced?'日语配音 ✓':'配音已关';
-        dub.hidden=!!part.cast;replay.hidden=live||!!part.cast;
+        dub.hidden=!hasVoice(part);replay.hidden=live||dub.hidden;
+        if(part.cast&&choices.length===1){select.hidden=true;head.classList.add('jpTitle')}
         dub.title=live?'切换配音会重播所选场次':'切换角色配音';
         dub.setAttribute('aria-pressed',String(voiced));
         overlay.classList.toggle('tdSteps',!live);
         overlay.classList.toggle('tdLive',live);
         script.hidden=false;script.textContent=live?'离线逐句':'Live2D 连播';
+        script.title='切换播放方式会从本场开头重播';
         if(live){
           const frame=document.createElement('iframe');
           frame.title=part.title+' · 人偶舞台';frame.allow='autoplay; fullscreen';
@@ -343,14 +368,31 @@
           external.hidden=false;external.href=url;
           status.textContent='人偶舞台正在加载　·　播放结束后请点右侧继续';
           btn.textContent=nextText()+' →';btn.onclick=endPart;
-          frame.onload=()=>{if(screen.contains(frame))status.textContent='Live2D 连播　·　播完点右侧继续，加载失败可选「离线逐句」'};
+          frame.onload=()=>{if(screen.contains(frame))status.textContent=part.location?'Live2D 播完点右侧继续。逐句模式可回退、重听。':'Live2D 连播　·　播完点右侧继续，加载失败可选「离线逐句」'};
           frame.src=url;screen.append(frame);
         }else{
-          view=G.MapleStage(screen,part,step);
+          view=G.MapleStage(screen,part,step);screen.append(mark);
           btn.onclick=step;
           back.onclick=()=>{quiet();if(pos>0){pos--;localDraw()}btn.focus({preventScroll:true})};
-          auto.onclick=()=>{if(autoOn)quiet();else{autoOn=true;auto.textContent='暂停';if(finished===null||player)schedule();else speak(true)}btn.focus({preventScroll:true})};
-          localDraw();
+          auto.onclick=()=>{G.readerAutomatic=!autoOn;
+            if(autoOn){
+              quiet();
+              if(player&&finished===null){
+                paused=true;clearTimeout(leadTimer);player.pause();
+                status.textContent='已暂停　·　点自动继续';
+              }
+            }else{
+              autoOn=true;auto.textContent='暂停';
+              if(paused){
+                paused=false;
+                if(player){const onError=player.onerror;player.play().catch(err=>{if(err?.name!=='AbortError')onError()})}
+                else speak(true);
+              }else if(finished===null||player)schedule();
+              else{started=finished=performance.now();schedule()}
+            }
+            btn.focus({preventScroll:true});
+          };
+          localDraw();if(G.readerAutomatic&&!autoOn)auto.click();
         }
         if(live)btn.blur();else btn.focus({preventScroll:true});
       }
@@ -479,7 +521,7 @@
   }
   function play(k,next){
     const v=scenes[k],pages=legacy(k);
-    if(!v&&G.RingStory.waves[k])return G.RingStory.play(G.RingStory.waves[k],next);
+    if(!v&&G.RingStory?.waves[k])return G.RingStory.play(G.RingStory.waves[k],next);
     if(!root||!v&&!pages?.length)return next();
     show(v||{},name(k),next,v?{}:{pages,scene:G.TowerStory.builtins?.[k]});
   }
@@ -611,7 +653,11 @@
   if(root){
     root.oncancel=e=>{e.preventDefault();(end||leave||close)();};
     root.addEventListener('keydown',e=>{
-      if(e.target.tagName==='SELECT')return;
+      if(e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+      const steps=root.querySelector('.tdSteps');
+      if(steps&&['ArrowRight','KeyR'].includes(e.code)){
+        e.preventDefault();if(!e.repeat)steps.querySelector(e.code==='KeyR'?'[data-replay]':'[data-next]')?.click();return;
+      }
       if(e.code==='ArrowLeft'&&root.querySelector('.tdSteps')){
         e.preventDefault();if(!e.repeat)root.querySelector('.tdSteps [data-back]')?.click();return;
       }
@@ -621,15 +667,20 @@
   }
   function gallery(){
     if(!root||root.open)return;
-    const scene=G.TowerStory.builtins.chapter1;
-    show({},scene.title,()=>{},{gallery:true,scene,pages:scene.pages});
+    const jump=Number(location.hash.match(/^#theatre-([1-9])$/)?.[1]||1);
+    const list=G.RingStory.sequence(1);
+    const first=list.findIndex(s=>s.n===jump||(jump<=4&&s.n===1));
+    const sub=list.slice(Math.max(0,first));
+    if(jump>1&&jump<=4){
+      const scene=sub[0];
+      const pool={...G.RingStory.catalog,1:{...scene,pages:scene.pages.slice(scene.pages.findIndex(p=>p.n===jump))}};
+      return G.RingStory.play(sub.map(s=>s.n),()=>{},pool);
+    }
+    G.RingStory.play(sub.map(s=>s.n));
   }
   function chapter(scene,next,stop,lastLabel){
     if(!root)return next();
     show({},scene.title,next,{scene,pages:scene.pages,stop,lastLabel});
   }
-  G.Director={edit,chapter,play,gallery,key,isOpen,shareLink,parse,lines,configured:k=>!!scenes[k]||!!legacy(k)?.length};
+  G.Director={edit,chapter,play,gallery,key,isOpen,shareLink,parse,lines,configured:k=>!!scenes[k]||!!legacy(k)?.length||!!G.RingStory?.waves[k]};
 })();
-
-
-

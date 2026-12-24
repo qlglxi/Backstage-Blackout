@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const G=window.G,el=document.getElementById('ringPlan');
-const names=['木料','石材','金属件'],people=['爱音','祥子','灯','爽世','乐奈','立希','友希那','心','睦','香澄'];
+const names=['木料','石材','金属件'],people=['爱音','祥子','灯','爽世','立希','初华','友希那','心','睦','乐奈'];
 const rooms=[
  ['hall','大厅','M4 19h16M6 19V9l6-5 6 5v10M10 19v-6h4v6','星门、相册和往来的人都在这里。'],
  ['food','星屑食堂','M6 3v6m-3-6v6q3 5 6 0V3M6 11v10M19 21V3q-6 4-4 10h4','全队共用一份菜单，仅对下一局正式探索生效。'],
@@ -230,7 +230,7 @@ function render(){
  '<section class="floors">'+floor(0,['hall','food','sleep'])+floor(1,['band','rest','sleep'])+floor(2,['archive','sleep'])+'</section>'+
  '<div class="gains"><b>进驻加成</b>'+gains.map((v,i)=>'<span>'+icon(jobs[i])+v+'</span>').join('')+'</div></section>'+
  '<section class="rSide" style="--h:'+tones[room]+'">'+panel()+'</section></main>'+
- '<footer>'+btn('room-crew',icon('crew')+'人员调度',room==='crew'?'checked':'')+btn('album','星石相册')+btn('story','日常与水庭')+btn('tower','前往星门　↗','depart')+'</footer></section>';
+ '<footer>'+btn('room-crew',icon('crew')+'人员调度',room==='crew'?'checked':'')+btn('album','星石相册')+btn('story','剧情回顾')+btn('tower','前往星门　↗','depart')+'</footer></section>';
  if(prev&&room==='sleep')el.querySelector('.rSide').scrollTop=prev;
 }
 function close(){if(el?.open){el.close();el.replaceChildren();G.Input.clear()}}

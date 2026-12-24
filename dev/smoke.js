@@ -239,7 +239,7 @@ tap('KeyP');
 drive(3, keyboardRun, { auto: false });
 tap('ArrowUp');
 drive(3, keyboardRun, { auto: false });
-ok(G.game.paused && G.UI.pauseCursor === 3, '暂停可用方向键从首项循环到末项');
+ok(G.game.paused && G.UI.lastHit.length === 6 && G.UI.pauseCursor === G.UI.lastHit.length - 1, '暂停可用方向键从首项循环到末项');
 tap('Enter');
 drive(3, keyboardRun, { auto: false });
 ok(G.game.screen === 'menu', '暂停菜单可用回车执行选中项');

@@ -62,13 +62,16 @@ test('自动攻击最近的视野内目标，暂停和旋转屏幕时清空移�
 });
 test('触屏技能和换人触发单帧按键，选卡时不残留普攻',()=>{
   const {G,sync,emit,r,nodes}=mobile();
-  for(const k of ['q','e','tab','r','shift','c','p']){
+  for(const k of ['q','e','tab','r','shift','c','i','p']){
     emit('pointerdown',5,k);emit('pointerup',5);assert.ok(G.Input.wasPressed(k));
     G.Input.endFrame();assert.ok(!G.Input.wasPressed(k));
   }
   emit('pointerdown',1,'fire');sync();assert.ok(G.Input.pointer.down);
   r.gainXp(60);sync();assert.equal(r.phase,'levelup');
-  assert.equal(G.Input.pointer.down,false);assert.equal(nodes['.mtPanel'].children.length,1+r.cards.length);
+  assert.equal(G.Input.pointer.down,false);
+  const panel=nodes['.mtPanel'].children;
+  assert.deepEqual(panel.slice(1,-1).map(b=>b.textContent),Array.from(r.cards,u=>u.name));
+  assert.equal(panel.at(-1).textContent,'查看本局强化');
 });
 test('桌面不启用虚拟按键，触屏教学提示改用节拍',()=>{
   const G=H.loadGame(H.buildSandbox());

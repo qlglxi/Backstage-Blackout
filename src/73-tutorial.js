@@ -291,7 +291,10 @@
     if(now-b.last<4 || r.finale || r.kasumiHold)return;
     const anon=id==='anon',saki=id==='sakiko';
     let line='',face=0;
-    if(hp<.3&&!b.warned&&r.swapCd<=0){
+    const factory=r.tower?.floor.i===2&&G.FactoryStory.dialogue(r,id);
+    if(factory){line=factory;face=r.wave===20?1:0}
+    else if(r.tower?.floor.i===2&&r.wave===20)return;
+    else if(hp<.3&&!b.warned&&r.swapCd<=0){
       b.warned=true;face=saki?2:1;
       line=anon?'别硬撑啦！按 Tab 换我！':saki?'爱音，退后！换我来。':'当心！换我上场吧！';
     }else if(now-b.last>=9&&r.bossAlive&&!r.bossAlive.dead&&b.boss!==r.bossAlive){
@@ -304,7 +307,7 @@
       line=lines[b.index++%lines.length];face=b.index%2?0:3;
     }
     if(!line)return;
-    if(r.tower?.floor.i===0&&saki){
+    if([0,2,3].includes(r.tower?.floor.i)&&saki){
       line=r.charId==='anon'?line.replace('爱音，','千早同学，'):line.replace('爱音，','');
     }
     b.face=face;b.text=line;b.last=now;b.until=now+3.35;b.next=now+17+(b.index*7%9);

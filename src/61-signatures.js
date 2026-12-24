@@ -4,7 +4,7 @@
   const G=window.G,P=G.Player,Z=G.Zombies,B=G.Bullets,W=G.World,F=G.Fx2;
   const {cos,sin}=Math;
   const data=[
-    ['星芒列车',1,0,
+    ['落日试映',1,0,
       ['星轨延伸','星标上限每级 +2，留给 Q 一起引爆。'],
       ['借步换拍','普攻短滑完成时，每级返还 0.12 秒 Shift 冷却。'],
       ['星火留痕','Q 引爆后为存活的目标保留 1 颗星。'],
@@ -81,7 +81,7 @@
     const focus=r.tower.focus;
     if(r.picks%(focus?2:3))return -1;
     const eligible=pool.filter(u=>u.star);
-    const matching=eligible.filter(u=>u.star===(focus||r.charId));
+    const matching=eligible.filter(u=>u.star===(focus||G.Tower.cardHero(r.charId)));
     const list=matching.length?matching:eligible;
     if(!list.length)return -1;
     const turn=Math.floor(r.picks/(focus?2:3));

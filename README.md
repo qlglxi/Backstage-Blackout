@@ -4,6 +4,26 @@
 
 **[在线试玩](https://qlglxi.github.io/Backstage-Blackout/)**　·　**[下载离线版 ZIP](https://github.com/qlglxi/Backstage-Blackout/releases/latest/download/Backstage-Blackout-Offline.zip)**　·　[完整游玩指南](docs/guide.md)　·　[更新日志](CHANGELOG.md)　·　[版本记录](https://github.com/qlglxi/Backstage-Blackout/releases)
 
+## v0.5.0 · 星石之塔四人篇
+
+[在线试玩](https://xingshi-tower.surge.sh/)　·　[GitHub Pages](https://qlglxi.github.io/Backstage-Blackout/)　·　[四格连看](https://qlglxi.github.io/Backstage-Blackout/#strips)
+
+网页版同步 Godot 主开发版的前四层个人剧情。点击人物进入选场，点击「进入游戏」从 RiNG 开始登塔。已通关的玩家可从「回顾与日常」查看已归队角色的对话。
+
+| 人物 | 篇名 | 剧场估时 | 日语台词 | 四格 |
+| --- | --- | --- | ---: | ---: |
+| [高松灯](https://qlglxi.github.io/Backstage-Blackout/#floor1) | 等明天 | 35:20 | 451 | 3 |
+| [长崎爽世](https://qlglxi.github.io/Backstage-Blackout/#floor2) | 第六把椅子 | 33:19 | 396 | 3 |
+| [椎名立希](https://qlglxi.github.io/Backstage-Blackout/#floor3) | 第一排正中间 | 34:07 | 399 | 2 |
+| [三角初华](https://qlglxi.github.io/Backstage-Blackout/#floor4) | 一间双人房 | 33:27 | 358 | 3 |
+
+- 主线共 87 场，含 11 篇四格、1,604 句日语合成配音和中文字幕。另收录 15 段地下室日常，按归队进度开放。估时含旁白与停顿，未计战斗及手动翻页。
+- 第 9 波遇见灯，第 25 波不再重复初见。四层守层战均有中途剧情。剧场支持重听、上一句、自动播放，四格支持放大和文字版。
+- 网页端保留原战斗、养成和存档体系。各站点独立存档，换网址前请先导出备份。Godot 的回声篇和专属战斗规则未移植。
+- 离线游玩请完整解压 ZIP，再打开 index.html。语音按场次载入，联网 Live2D 需要外部服务。
+
+非官方同人项目。日语合成使用 VOICEVOX　春日部つむぎ、四国めたん、中国うさぎ、波音リツ、雨晴はう、ずんだもん。
+
 ## v0.4.2 · 电脑和手机共用一个入口
 
 [星石之塔 · 自适应试玩](https://xingshi-tower.surge.sh/)　·　[GitHub 备用入口](https://qlglxi.github.io/Backstage-Blackout/)

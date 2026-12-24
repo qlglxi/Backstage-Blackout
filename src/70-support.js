@@ -94,7 +94,7 @@
     const s=r.tower?.support;
     if(G.game.paused||r.phase!=='wave'||P.dead||r.ended||r.kasumiHold||r.finale?.blink)return false;
     if(!s){r.toastMsg('未编入后排 · 可在出发前选择支援',G.C.gold);return false;}
-    if(s.cd>0)return false;
+    if(s.cd>0||G.FactoryStory.wait(r))return false;
     if(s.i===9&&r.skillCd<=0&&r.stageSkillCd<=0&&!(r.tower.gear.recast>r.time)){
       r.toastMsg('Q 和 E 已就绪 · 保留返场指挥',s.color);return false;
     }

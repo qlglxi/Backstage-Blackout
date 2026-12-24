@@ -124,7 +124,7 @@
     pointer: pointer,
 
     bind: function (canvas) {
-      var dialogs = ['save-tools', 'game-settings', 'upgrades', 'decks', 'music-room'].map(function (id) { return document.getElementById(id); });
+      var dialogs = ['save-tools', 'game-settings', 'run-info', 'upgrades', 'decks', 'music-room'].map(function (id) { return document.getElementById(id); });
       window.addEventListener('keydown', function (e) {
         if (G.TowerUI?.isOpen()||document.getElementById('prologue')?.open||document.getElementById('chapter-one')?.open) return;
         var k = keyName(e);
@@ -191,6 +191,7 @@
     clear: function () {
       for (var k in keys) keys[k] = false;
       pointer.down = false;
+      if(G.Player)G.Player.queuedSlide=null;
       G.Touch?.reset();
       G.Input.endFrame();
     },

@@ -4,7 +4,15 @@ const png=file=>'data:image/png;base64,'+fs.readFileSync(file).toString('base64'
 let html=read('index.html').replace(/<link rel="stylesheet" href="([^?]+).*?\/>/g,(_,file)=>'<style>'+read(file)+'</style>');
 html=html.replace(/src="(assets\/(?:opening-[123]|ring-basement)\.png)"/g,(_,file)=>'src="'+png(file)+'"');
 html=html.replace(/<script src="([^?]+).*?<\/script>/g,(_,file)=>{
-  let s=read(file);
+  let s=file==='assets/local-set.js'?'':read(file);
+  if(file.includes('78-edition')){
+    s=s.replace(/"assets\/strips\/comic[0-9]+\.png"/g,p=>JSON.stringify(png(JSON.parse(p))));
+    for(const f of fs.readdirSync('assets/tower-050').filter(n=>n.endsWith('.js')))s+='\n'+read('assets/tower-050/'+f);
+  }
+  if(file.includes('60-album')){
+    s=s.replace(/'assets\/strips\/[^']+\.png'/g,p=>"'"+png(p.slice(1,-1))+"'");
+    s=s.replace(/'assets\/strips\/[^']+\.webp'/g,p=>"'data:image/webp;base64,"+fs.readFileSync(p.slice(1,-1)).toString('base64')+"'");
+  }
   if(file.includes('07-boss')){
     const pics=Object.fromEntries([...s.matchAll(/"([^"]+\.png)"/g)].map(m=>[m[1],png('assets/boss-candidates-20261207-v2/'+m[1])]));
     s=s.replace('var directory =', 'var pics='+JSON.stringify(pics)+';var directory =').replace('file: directory + r[3]','file: pics[r[3]]');

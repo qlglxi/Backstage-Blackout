@@ -16,12 +16,12 @@ test('拾遗之森 · 关底与角色卡组对应，旧档保留香澄',()=>{
   assert.equal(T.available(tomori),true);
 });
 test('拾遗之森 · 开场、四次短对白、独角仙漫画、关底与唤醒',()=>{
-  const s=G.TowerStory.builtins;
+  const s=G.TowerStory.templates;
   for(const k of ['chapter1','opening','F1/5','F1/11','F1/16','F1/20','F1/21','F1/25','F1/after']){
-    assert.ok(s[k].pages.every(p=>p.text&&p.who!==undefined));assert.ok(G.Director.configured(k));
+    assert.ok(s[k].pages.every(p=>p.text&&p.who!==undefined));assert.equal(G.Director.configured(k),!['F1/16','F1/21','F1/25'].includes(k));
   }
   assert.equal(s['F1/20'].place,'comic');
-  assert.equal(G.Director.configured('F1/19'),false);
+  assert.equal(G.Director.configured('F1/19'),true);
   assert.equal(G.TowerCombat.boss(forest,20).name,'巨型独角仙');
   assert.equal(G.TowerCombat.boss(forest,25).name,'高松灯');
 });

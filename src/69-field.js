@@ -7,8 +7,8 @@
   const rules=[
     hazard('滚石阵',30,'滑步避开滚石。小怪和精英即死，玩家和首领每次'),
     ['往复潮汐','水流每 5 秒换向。涨潮时登上浮台躲避漩涡和放电，小心薄玻璃。'],
-    ['提灯夜行','靠近金色火盆取得火把。照明 35 秒，回到任意火盆续火。'],
-    hazard('熔岩喷口',15,'躲开橙圈，引怪进圈。喷火击晕小怪，敌我各'),
+    hazard('返工冲床',12,'传送带每 8 秒换向。移到青色空拍格获得护盾，红圈落槌时敌我各'),
+    hazard('片场追光',15,'把敌人引到追光下。站进青色暗场可熄灯回盾。守层者战后半段挡光两次，追光永久熄灭。红圈曝光时敌我各'),
     ['镜面薄冰','冰面难以刹停。滑步离开冰面，落地后恢复抓地力。'],
     ['跳跃舞台','踩中跳板会沿箭头弹出。弹起后可用滑步取消。'],
     hazard('夜蔷薇',10,'取火可烧掉花苞。敌我均可触发荆棘，被刺中时'),
@@ -17,7 +17,7 @@
   function trapDamage(r,maxHp=r.stats.hpMax){
     return maxHp*(rules[r.tower.field.i][2]||0)/100;
   }
-  const dark=i=>i===2||i===6;
+  const dark=i=>i===6;
   const near=(a,b,r)=>G.dist2(a.x,a.y,b.x,b.y)<=r*r;
   function camera(r){
     if(!r.tower)return;
@@ -109,6 +109,7 @@
     if(!wave){
       if(d.live){
         if(i===0){d.time=0;d.trains=G.Rail.create();}
+        if(i===2||i===3)d.next=d.time+.85;
         if(i===1){d.wells.length=0;d.flood=false;d.previous=null;}
         d.live=false;d.ice=false;d.boost=0;d.vents.length=0;
         for(const n of d.nodes)n.trigger=0;
@@ -123,16 +124,49 @@
       G.Tide.tick(r,d,dt,free);
       if(free)W.moveCircle(P,current(P.y,t)*49*dt,0,P.r);
       for(const z of Z.list)if(!z.dead&&!z.isBoss)W.moveCircle(z,current(z.y,t)*26*dt,0,z.r);
-    }else if(i===3&&t>=d.next){
-      d.next=t+(r.bossAlive?6.2:4.5);
-      for(const s of [0,-1,1]){
-        const p=place(P.x+s*78,P.y+s*36*sin(t));
-        if(p)d.vents.push({...p,rad:s?27:33,end:t+1.5+abs(s)*.32,lit:false});
+    }else if(i===2||i===3)G.Locations.tick(r,d,dt,free,place);
+    if(i===2&&r.wave>=11&&r.wave<=14){
+      const safe=d.vents.find(v=>v.safe&&!v.protected);
+      if(safe&&near(P,safe,safe.rad)){
+        safe.protected=true;
+        for(const v of d.vents)if(!v.safe&&!v.lit)v.cancel=true;
+        F.float(safe.x,safe.y-42,'旧谱 · 停针','#fff0b0',.8);
+      }
+    }
+    if(i===3){
+      const spot=d.vents.find(v=>v.safe);
+      if(spot&&!spot.protected&&near(P,spot,spot.rad)){
+        spot.protected=true;
+        // 每轮只算一次。玩家也可以直接击败守层者。
+        if(r.wave===25&&r.tower.interlude&&r.bossAlive?.def.guardian&&!r.tower.training&&!G.freePractice){
+          d.cover=(d.cover||0)+1;
+          F.float(P.x,P.y-58,d.cover===1?'四〇八 · 还差一盏':'请勿打扰 · 追光已关闭','#ffecad',1.6);
+          if(d.cover===2)r.toastMsg('初华　「现在看得清了。手往左一点，好吗？」','#ffce8e');
+        }
+        for(const v of d.vents)if(!v.safe&&!v.lit)v.cancel=true;
       }
     }
     for(let k=d.vents.length-1;k>=0;k--){
       const v=d.vents[k];if(v.end>t)continue;
-      d.vents.splice(k,1);if(!v.lit)blast(r,d,v,v.rad);
+      d.vents.splice(k,1);
+      if(v.safe){
+        if(v.protected||near(P,v,v.rad)){
+          const gain=i===2?5:8;
+          r.shield=Math.max(r.shield,Math.min(60,r.shield+gain));
+          F.float(P.x,P.y-32,i===2?'空拍 · 护盾':'熄灯 · 护盾','#a2fff4',.7);
+        }
+      }else if(!v.lit&&!v.cancel){
+        if(i===2&&d.pressWave===r.wave&&r.bossAlive){
+          for(const roll of d.rolls||[]){
+            if(!r.bossAlive||roll.broken||!near(v,roll,v.rad+14))continue;
+            roll.broken=true;
+            F.burst(roll.x,roll.y,'#ffe4a8',18,84);
+            F.float(roll.x,roll.y-30,roll.name+'碎裂','#fed692',1);
+            if(!G.FactoryStory.strike(r,roll))hitEnemy(r,r.bossAlive);
+          }
+        }
+        blast(r,d,v,v.rad);
+      }
     }
     if(i===4)d.ice=free&&d.nodes.some(n=>near(P,n,58));
     if(i===5){
@@ -175,7 +209,7 @@
   function threat(r){
     const d=r.tower.field,t=d.time,i=d.i;
     if(!d.live||r.phase!=='wave'||r.ended||P.dead||P.god||r.finale?.blink||r.kasumiHold)return null;
-    if(i!==3&&i!==6&&i!==7)return null;
+    if(i!==2&&i!==3&&i!==6&&i!==7)return null;
     const shield=G.Support.active(r,6)||G.Support.active(r,3)?r.tower.support.left:0;
     const safe=Math.max(P.slideT,P.hurtCd,shield,d.hit-t);
     let first=null;
@@ -184,8 +218,8 @@
       if(left<=0||left>1.5||left<safe||(first&&left>=first.left)||!near(P,p,radius))return;
       first={p,radius,left};
     }
-    if(i===3){
-      for(const v of d.vents)if(!v.lit)check(v,v.rad,v.end-t);
+    if(i===2||i===3){
+      for(const v of d.vents)if(!v.lit&&!v.safe&&!v.cancel)check(v,v.rad,v.end-t);
     }else for(const n of d.nodes){
       if(n.until>t)continue;
       if(i===6&&n.trigger)check(n,39,n.trigger-t);
@@ -243,6 +277,7 @@
     c.save();
     if(i===0)G.Rail.warning(c,r,d);
     if(i===1)G.Tide.paint(c,d,r);
+    if(i===2||i===3)G.Locations.paint(c,d,r);
     if(i===1)for(let y=96;y<1600;y+=144){
       if(y<v.top-24||y>v.bottom+24)continue;
       const dir=current(y,t),turn=t%5>4;
@@ -291,6 +326,7 @@
       }
     }
     for(const p of d.vents){
+      if(p.safe||p.cancel)continue;
       if(p.lit){
         c.save();c.globalAlpha=G.clamp((p.end-t)/.38,0,1);
         disc(c,p.x,p.y,p.rad,'#ff6a337b');ring(c,p.x,p.y,p.rad,'#fff5a9',2);
@@ -364,6 +400,17 @@
     const d=r.tower.field,i=d.i;
     let desc=rules[i][0];
     if(dark(i))desc+=d.fuel?' · 火把 '+Math.ceil(d.fuel)+' 秒':' · 靠近金色火盆取火';
+    if(i===2){
+      const roll=d.pressWave===r.wave&&d.rolls?.find(a=>!a.broken);
+      if(r.tower.frontRow?.silent)desc+=' · 支援中断 '+r.tower.frontRow.silent.toFixed(1)+'秒';
+      else if(r.tower.frontRow?.quick)desc+=' · 再快一点';
+      else desc+=roll&&r.bossAlive?' · 引红圈砸'+roll.name:r.wave>=11&&r.wave<=14?' · 青格停针':d.time%8>7?' · 即将换向':' · 青格回盾';
+    }
+    if(i===3){
+      if(r.wave===25&&r.tower.interlude&&!r.tower.training&&!G.freePractice)
+        desc+=d.cover>=2?' · 四〇八 请勿打扰':' · 踏进青圈挡光 '+(d.cover||0)+'/2';
+      else desc+=d.vents.some(v=>v.cancel)?' · 已熄灯':' · 进入青圈熄灯';
+    }
     if(i===4&&d.ice)desc+=' · 滑行中';
     if(i===1)desc+=(d.flood?' · 涨潮，寻找浮台':d.time%5>4?' · 即将换向':' · 顺流加速');
     return desc+'　 C '+(r.zoom===3?'切近景':'拉远镜头');

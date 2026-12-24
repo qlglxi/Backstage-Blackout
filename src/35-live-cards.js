@@ -75,12 +75,12 @@
     const id=key+':'+multiplier;
     b[id]={key,multiplier,end:r.time+seconds};
   }
-  function factor(r,key) {
+  function factor(r,key,inspect=false) {
     if(!r.riffs) return 1;
     let v=1;
     for(const id in r.riffs.buffs) {
       const b=r.riffs.buffs[id];
-      if(b.end<=r.time) delete r.riffs.buffs[id];
+      if(b.end<=r.time) { if(!inspect) delete r.riffs.buffs[id]; }
       else if(b.key===key) v*=b.multiplier;
     }
     return G.clamp(v,0.35,2.8);

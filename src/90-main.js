@@ -79,7 +79,7 @@
       G.UI.screen = 'playing';
       this.paused = false;          // 每次开新局都从"未暂停"开始
       G.Player.god = false;
-      if (G.Sfx.enabled) G.Sfx.startMusic();
+      if (G.Sfx.enabled&&!G.Director?.isOpen()&&!G.RingStory?.isOpen()) G.Sfx.startMusic();
     },
 
     startEncore: function (charId) {
@@ -96,7 +96,7 @@
       this.startRun(charId);
       this.lastChar = lastFormal;
       this.run.startPractice(slot, bossLook, kit, waveOverride);
-      if (G.Sfx.enabled) G.Sfx.startMusic();
+      if (G.Sfx.enabled&&!G.Director?.isOpen()&&!G.RingStory?.isOpen()) G.Sfx.startMusic();
     },
 
     startRelay: function (charId, looks, kits) {
@@ -203,7 +203,7 @@
     G.Touch?.sync(game);
     if(game.screen==='menu')G.Residence.tick(dt);
     if(comic?.open||document.getElementById('chapter-one')?.open){acc=0;G.Input.endFrame();return;}
-    if (document.getElementById('game-settings')?.open || G.TowerUI.isOpen() || G.BossStudio.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
+    if (document.getElementById('game-settings')?.open || G.TowerUI.isOpen() || G.BossStudio.isOpen() || G.RunInfo.isOpen() || G.Guide.isOpen() || G.Decks.isOpen() || G.MusicRoom.isOpen()) {
       if(G.TowerUI.isOpen())G.TowerUI.animate(dt);
       G.Music.frame(game.run,0,true);
       acc = 0;
@@ -211,6 +211,12 @@
       return;
     }
     acc += dt;
+
+    if(game.screen==='play' && game.run?.phase!=='dead' && (G.Input.wasPressed('i')||G.Input.wasPressed('k'))){
+      G.RunInfo.open(G.Input.wasPressed('k')?'cards':'stats');
+      acc=0;
+      return;
+    }
 
     // 全局按键（不分屏幕）
     if (G.Input.wasPressed('u')) {
@@ -271,7 +277,7 @@
     if (!halted && run && action('v')) G.Armory.switchTrial(run);
     if (!halted && run && action('e')) run.castStageSkill();
     if (!halted && run && !document.hidden && action('r')) G.Finale.cast(run);
-    if (!halted && run && action('shift')) G.Player.startSlide(run);
+    if(run)G.Player.slideInput(run,!halted&&!document.hidden&&!G.TowerUI.isOpen(),action('shift'));
     if (!halted && run && (action('q') || action('j'))) run.castSkill();
 
     // 选卡和结算冻结战斗，退场、受击闪光等视觉效果仍会结束。
@@ -374,7 +380,18 @@
     var n = G.Sprites.build();
 
     // 2) 读存档
+    const sample=/^#trial([234])$/.exec(window.location?.hash||'');
+    if(window.location?.hash==='#twin')G.CFG.SAVE_KEY+='.preview4';
+    else if(window.location?.hash==='#frontrow')G.CFG.SAVE_KEY+='.preview3';
+    if(sample){
+      G.sampleFloor=Number(sample[1])-1;
+      G.CFG.SAVE_KEY+='.trial'+sample[1];
+    }
     var save = G.Save.load();
+    if(sample&&!save.tower?.cleared){
+      save.tower=G.Tower.validate({storyVersion:2,cleared:G.sampleFloor,maplePhoto:true,learned:true,legacyKasumi:false});
+      save.tower.base.done=true;save.seen.chapter1=true;G.Save.save();
+    }
 
     // 菜单保持静音，在玩家操作时解锁浏览器音频。
     G.Touch?.bind(fit);
@@ -423,12 +440,17 @@
     }
     if(/^#theatre(?:-[1-9])?$/.test(window.location?.hash||'')||document.documentElement?.hasAttribute?.('data-theatre'))G.Director.gallery();
     else if(window.location?.hash==='#story')openDirector();
-    else if(game.screen==='menu'&&!G.freePractice&&(save.tower?.returnPhoto||save.tower?.pending?.floor===0))G.TowerUI.open();
+    else if(game.screen==='menu'&&!G.freePractice&&(save.tower?.returnPhoto||save.tower?.homecoming!=null||[0,2,3].includes(save.tower?.pending?.floor)))G.TowerUI.open();
     else if(window.location?.hash==='#floorplan'&&G.Residence.available())G.Residence.open();
     else if(window.location?.hash==='#strips')G.RingStory.strips();
+    else if(sample)G.TowerUI.open({floor:G.Tower.floors[G.sampleFloor]});
+    else if(['#frontrow','#twin'].includes(window.location?.hash))G.RingStory.frontRow(window.location.hash==='#twin');
+    else if(window.location?.hash==='#factory')G.RingStory.play(G.RingStory.sequence(3).map(s=>s.n),G.RingStory.library);
+    else if(window.location?.hash==='#shore')G.RingStory.play(G.RingStory.sequence(4).map(s=>s.n),G.RingStory.library);
     else if(window.location?.hash==='#stories')G.RingStory.library();
-    else if(/^#ring-(1[0-9]|2[0-8])$/.test(window.location?.hash||''))G.RingStory.play([+window.location.hash.slice(6)]);
-    else if(game.screen==='menu'&&window.location?.hash!=='#menu')opening(drawOnce);
+    else if(/^#ring-\d{1,2}(?:\.\d+)?$/.test(window.location?.hash||''))G.RingStory.play([+window.location.hash.slice(6)]);
+    else if(game.screen==='menu'&&(!window.location?.hash||/^#floor[1-4]$/.test(window.location.hash))&&G.openEdition)
+      G.openEdition(()=>opening(drawOnce),Number(window.location.hash.slice(6))||0);
     window.addEventListener('hashchange',openDirector);
     G.log('[BACKSTAGE BLACKOUT] 启动完成，精灵组：' + n);
     raf(frame);

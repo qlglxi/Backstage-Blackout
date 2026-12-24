@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>BACKSTAGE BLACKOUT</title>
+<title>星石之塔 · 四人篇 v0.5.0</title>
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="styles.css?v=ringWine2" />
-<link rel="stylesheet" href="src/upgrades.css?v=20261216c" />
-<link rel="stylesheet" href="src/residence.css?v=ringC3" />
-<link rel="stylesheet" href="src/album.css?v=maplePhoto1" />
-<link rel="stylesheet" href="src/tower.css?v=mapleSync2" />
-<link rel="stylesheet" href="src/mobile.css?v=042" />
+<link rel="stylesheet" href="styles.css?v=050" />
+<link rel="stylesheet" href="src/upgrades.css?v=050" />
+<link rel="stylesheet" href="src/residence.css?v=050" />
+<link rel="stylesheet" href="src/album.css?v=050" />
+<link rel="stylesheet" href="src/tower.css?v=050" />
+<link rel="stylesheet" href="src/run-info.css?v=050" />
+<link rel="stylesheet" href="src/locations.css?v=050" />
+<link rel="stylesheet" href="src/mobile.css?v=050" />
 </head>
 <body>
   <dialog id="prologue" aria-label="开场漫画">
@@ -100,6 +102,7 @@
     </div>
   </main>
 
+  <dialog id="run-info" aria-labelledby="ri-title"></dialog>
   <dialog id="upgrades" aria-labelledby="guide-title"></dialog>
   <dialog id="decks" aria-labelledby="deck-heading">
     <header><div><small>BACKSTAGE BLACKOUT　/　SETLIST</small><h1 id="deck-heading">卡组管理</h1></div>
@@ -272,55 +275,60 @@
        而且 file:// 下异常详情被跨源屏蔽，页面上只会写一句没用的 "Script error."。
        **每次改完 src/*.js 就把这串日期改一下**（20261013b → 20261014 之类），浏览器就会重新读文件。
        真遇到报错时跑 `node dev/diagnose.js --ui`：它换用 http + CDP，能给出真实堆栈。 -->
-  <script src="src/00-core.js?v=041"></script>
-  <script src="src/05-player-pixels.js?v=20261219maple1"></script>
-  <script src="src/06-guard-pixels.js?v=20261219maple1"></script>
-  <script src="src/07-boss-catalog.js?v=20261219maple1"></script>
-  <script src="src/10-sprites.js?v=maplePhoto1"></script>
-  <script src="src/20-data.js?v=20261219maple1"></script>
-  <script src="src/30-entities.js?v=ringC3"></script>
-  <script src="src/31-performance.js?v=20261219maple1"></script>
-  <script src="src/32-character-bosses.js?v=20261219maple1"></script>
-  <script src="src/35-live-cards.js?v=20261219maple1"></script>
-  <script src="src/40-run.js?v=ringC3"></script>
-  <script src="src/42-encore.js?v=20261219maple1"></script>
-  <script src="src/43-chart.js?v=20261219maple1"></script>
-  <script src="src/43-music.js?v=20261219maple1"></script>
-  <script src="src/44-finale.js?v=20261219maple1"></script>
-  <script src="src/50-ui.js?v=041"></script>
-  <script src="src/55-boss-studio.js?v=20261219maple1"></script>
-  <script src="src/56-upgrades.js?v=20261219maple1"></script>
-  <script src="src/57-decks.js?v=20261219maple1"></script>
-  <script src="src/58-pools.js?v=20261219maple1"></script>
-  <script src="src/59-deck-ui.js?v=20261219maple1"></script>
+  <script src="src/00-core.js?v=050"></script>
+  <script src="src/05-player-pixels.js?v=050"></script>
+  <script src="src/06-guard-pixels.js?v=050"></script>
+  <script src="src/07-boss-catalog.js?v=050"></script>
+  <script src="src/10-sprites.js?v=050"></script>
+  <script src="src/20-data.js?v=050"></script>
+  <script src="src/30-entities.js?v=050"></script>
+  <script src="src/31-performance.js?v=050"></script>
+  <script src="src/32-character-bosses.js?v=050"></script>
+  <script src="src/35-live-cards.js?v=050"></script>
+  <script src="src/40-run.js?v=050"></script>
+  <script src="src/42-encore.js?v=050"></script>
+  <script src="src/43-chart.js?v=050"></script>
+  <script src="src/43-music.js?v=050"></script>
+  <script src="src/44-finale.js?v=050"></script>
+  <script src="src/50-ui.js?v=050"></script>
+  <script src="src/55-boss-studio.js?v=050"></script>
+  <script src="src/56-upgrades.js?v=050"></script>
+  <script src="src/57-decks.js?v=050"></script>
+  <script src="src/58-pools.js?v=050"></script>
+  <script src="src/59-deck-ui.js?v=050"></script>
   <script src="assets/local-set.js?v=20261216c"></script>
-  <script src="src/60-music-room.js?v=20261219maple1"></script>
-  <script src="src/75-voices.js?v=jp2"></script>
-  <script src="src/75-speech.js?v=jp2"></script>
-  <script src="src/61-story.js?v=schoolCast2"></script>
-  <script src="src/61-signatures.js?v=20261219maple1"></script>
-  <script src="src/60-album.js?v=maplePhoto1"></script>
-  <script src="src/62-tower.js?v=ringC3"></script>
-  <script src="src/63-tower-combat.js?v=ringC3"></script>
-  <script src="src/64-tower-art.js?v=ringC3"></script>
-  <script src="src/66-tower-motion.js?v=schoolCast2"></script>
-  <script src="src/67-instruments.js?v=20261219maple1"></script>
-  <script src="src/68-armory.js?v=20261219maple1"></script>
-  <script src="src/69-field.js?v=ringC3"></script>
-  <script src="src/70-support.js?v=20261219maple1"></script>
-  <script src="src/71-rail.js?v=20261219maple1"></script>
-  <script src="src/72-director.js?v=041"></script>
-  <script src="src/65-tower-ui.js?v=041"></script>
-  <script src="src/73-tutorial.js?v=041"></script>
-  <script src="src/74-basement.js?v=ringC3"></script>
-  <script src="src/75-backgrounds.js?v=mapleSync2"></script>
-  <script src="src/75-sakiko.js?v=ringC3"></script>
-  <script src="src/76-maple-stage.js?v=ringC3"></script>
-  <script src="src/77-script.js?v=ringC3"></script>
-  <script src="src/77-residence.js?v=ringC3"></script>
-  <script src="src/78-chapters.js?v=ringC3"></script>
-  <script src="src/79-tide.js?v=ringC3"></script>
-  <script src="src/85-touch.js?v=042"></script>
-  <script src="src/90-main.js?v=042"></script>
-</body>
+  <script src="src/60-music-room.js?v=050"></script>
+  <script src="src/75-voices.js?v=050"></script>
+  <script src="src/75-speech.js?v=050"></script>
+
+  <script src="src/61-story.js?v=050"></script>
+  <script src="src/61-signatures.js?v=050"></script>
+  <script src="src/60-album.js?v=050"></script>
+  <script src="src/62-tower.js?v=050"></script>
+  <script src="src/63-tower-combat.js?v=050"></script>
+  <script src="src/64-tower-art.js?v=050"></script>
+  <script src="src/66-tower-motion.js?v=050"></script>
+  <script src="src/67-instruments.js?v=050"></script>
+  <script src="src/68-armory.js?v=050"></script>
+  <script src="src/69-field.js?v=050"></script>
+  <script src="src/70-support.js?v=050"></script>
+  <script src="src/71-rail.js?v=050"></script>
+  <script src="src/72-director.js?v=050"></script>
+  <script src="src/65-tower-ui.js?v=050"></script>
+  <script src="src/73-tutorial.js?v=050"></script>
+  <script src="src/74-basement.js?v=050"></script>
+  <script src="src/75-backgrounds.js?v=050"></script>
+  <script src="src/75-sakiko.js?v=050"></script>
+  <script src="src/76-maple-stage.js?v=050"></script>
+  <script src="src/77-script.js?v=050"></script>
+  <script src="src/77-residence.js?v=050"></script>
+  <script src="src/77-later.js?v=050"></script>
+  <script src="src/80-locations.js?v=050"></script>
+  <script src="src/81-factory.js?v=050"></script>
+  <script src="src/78-edition.js?v=050"></script><script src="src/78-chapters.js?v=050"></script>
+  <script src="src/79-tide.js?v=050"></script>
+  <script src="src/84-run-info.js?v=050"></script>
+  <script src="src/85-touch.js?v=050"></script>
+  <script src="src/90-main.js?v=050"></script>
+<script src="src/91-reader.js?v=050"></script></body>
 </html>

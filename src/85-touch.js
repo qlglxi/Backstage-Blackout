@@ -61,7 +61,7 @@
       b.append(document.createElement('small'));
       (side?el('.mt'+side):bar).append(b);
     }
-    key('skip','跳过教程');key('v','换武器');key('c','镜头');key('auto','自动');key('full','全屏');key('p','暂停');
+    key('skip','跳过教程');key('v','换武器');key('c','镜头');key('auto','自动');key('full','全屏');key('i','属性');key('p','暂停');
     key('tab','换人','Left');key('t','支援','Left');
     key('r','终演','Right');key('e','舞台','Right');key('q','技能','Right');
     key('space','节拍','Right');key('shift','滑步','Right');key('fire','攻击','Right');
@@ -175,6 +175,7 @@
       keys.full.hidden=!document.fullscreenEnabled||!document.documentElement.requestFullscreen;
       keys.skip.hidden=!t||t.step==='finish'||mode==='home';
       keys.p.hidden=mode==='home';
+      keys.i.hidden=mode!=='fight'||!!t;
       for(const k of ['auto','v','c','tab','t','r','shift','q','e','space','fire']){
         const extra=k==='v'&&!r?.tower?.freeTrial||k==='c'&&!r?.tower||k==='t'&&!r?.tower?.support;
         keys[k].hidden=mode!=='fight'||extra;
@@ -247,15 +248,19 @@
           const rank=({legendary:'传说',epic:'史诗',rare:'稀有'})[u.rarity]||'普通';
           const scope=u.star?G.CHARS[u.star].short+'专属':u.event?u.theme:u.charOnly?G.CHARS[u.char].name+'专属':'';
           option(u.name,()=>r.pickCard(i),[rank,scope,u.desc].filter(Boolean).join(' · '),u.rarity);
-        });break;
+        });
+        option('查看本局强化',()=>G.RunInfo.open('cards')).style.gridColumn='1/-1';break;
       case 'shop':
         node('h2','中场休息　·　'+r.coins+' 金币');
         main('继续下一波　›',()=>r.closeShop());
+        option('本局强化',()=>G.RunInfo.open('cards'));
         r.shopOffer.forEach((x,i)=>option(x.name+'　'+(x.sold?'已购买':x.price+' 金币'),()=>r.buyShopItem(i),x.desc).disabled=x.sold||x.price>r.coins);
         panel.scrollTop=scroll;break;
       case 'pause':
         node('h2','暂停　/　第 '+r.wave+' 波');
         main('继续游戏',()=>touch.pause('resume'));
+        option('角色属性',()=>G.RunInfo.open('stats'));
+        option('本局强化',()=>G.RunInfo.open('cards'));
         option('画面与声音',()=>touch.pause('settings'));
         if(r.tower?.freeTrial)option('返回编队',touch.party);
         option(r.rental?'重新开始（归还卡组）':'重新开始',()=>touch.pause('restart'));
