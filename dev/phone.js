@@ -10,7 +10,7 @@ function collect(folder){
   for(const f of fs.readdirSync(path.join(dir,folder),{withFileTypes:true})){
     const name=folder+'/'+f.name;
     if(f.isDirectory()){
-      if(folder!=='assets'||['boss-candidates-20261207-v2','story','strips','maple-album'].includes(f.name))collect(name);
+      if(folder!=='assets'||['boss-candidates-20261207-v2','story','strips','tower-050','maple-album'].includes(f.name))collect(name);
     }
     else if(f.isFile()&&Object.hasOwn(types,path.extname(name)))resources.set(name,name);
   }
